@@ -49,7 +49,7 @@ router.get('/profile', async (req, res) => {
 // PUT /api/student/profile
 router.put('/profile', validate(schemas.studentProfileUpdate), async (req, res) => {
   const { id: user_id, agency_id } = req.user;
-  const { full_name, phone, class: studentClass, subjects, locality, address, school_board, days_per_week } = req.body;
+  const { full_name, phone, class: studentClass, subjects, locality, address, school_board, days_per_week, country, state, city } = req.body;
   const client = await pool.connect();
   try {
     if (full_name || phone) {
@@ -59,8 +59,8 @@ router.put('/profile', validate(schemas.studentProfileUpdate), async (req, res) 
       );
     }
     await client.query(
-      `INSERT INTO student_profiles (agency_id, user_id, class, subjects, locality, address, school_board, days_per_week)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+      `INSERT INTO student_profiles (agency_id, user_id, class, subjects, locality, address, school_board, days_per_week, country, state, city)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
        ON CONFLICT (user_id) DO UPDATE SET
          class=COALESCE($3,student_profiles.class),
          subjects=COALESCE($4,student_profiles.subjects),
@@ -68,8 +68,11 @@ router.put('/profile', validate(schemas.studentProfileUpdate), async (req, res) 
          address=COALESCE($6,student_profiles.address),
          school_board=COALESCE($7,student_profiles.school_board),
          days_per_week=COALESCE($8,student_profiles.days_per_week),
+         country=COALESCE($9,student_profiles.country),
+         state=COALESCE($10,student_profiles.state),
+         city=COALESCE($11,student_profiles.city),
          updated_at=NOW()`,
-      [agency_id, user_id, studentClass, subjects, locality, address, days_per_week ?? null, school_board]
+      [agency_id, user_id, studentClass, subjects, locality, address, school_board, days_per_week ?? null, country, state, city]
     );
     res.json({ message: 'Profile updated.' });
   } finally { client.release(); }

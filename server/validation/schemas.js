@@ -25,6 +25,7 @@ const role = z.enum(['teacher', 'student'], { message: 'Role must be teacher or 
 const shortText = (max, label) => z.string().trim().max(max).refine(...noHtml(label)).optional();
 const requiredShortText = (max, label) => z.string().trim().min(1, `${label} is required`).max(max).refine(...noHtml(label));
 
+const loc = { country: shortText(100, 'Country'), state: shortText(100, 'State'), city: shortText(100, 'City') };
 const bio = z.string().trim().max(2000).refine(...noHtml('Bio')).optional();
 const address = z.string().trim().min(3, 'Address/location is required').max(500).refine(...noHtml('Address'));
 const studentClass = requiredShortText(20, 'Class');
@@ -67,6 +68,7 @@ const registerCombined = z.object({
   address: shortText(500, 'Address'),
   school_board: shortText(100, 'School board'),
   locality: shortText(200, 'Locality'),
+  ...loc,
 });
 
 const registerStudent = z.object({
@@ -106,6 +108,7 @@ const teacherProfileUpdate = z.object({
   class_to: shortText(10, 'Class to'),
   subjects_taught: shortText(500, 'Subjects'),
   languages: shortText(200, 'Languages'),
+  ...loc,
 });
 
 // ── Student ───────────────────────────────────────────────────────────────
@@ -118,6 +121,7 @@ const studentProfileUpdate = z.object({
   address: shortText(500, 'Address'),
   school_board: shortText(100, 'School board'),
   days_per_week: daysPerWeek,
+  ...loc,
 });
 
 // ── Admin ─────────────────────────────────────────────────────────────────

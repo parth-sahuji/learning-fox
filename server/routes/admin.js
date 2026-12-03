@@ -141,17 +141,23 @@ router.get('/users', async (req, res) => {
   const { role } = req.query;
   const client = await pool.connect();
   try {
-    let query = `SELECT id, email, role, full_name, phone, status, created_at
-                 FROM users WHERE agency_id=$1 AND status='approved'`;
+    let query = `SELECT u.id, u.email, u.role, u.full_name, u.phone, u.status, u.created_at,
+                        COALESCE(tp.country, sp.country) AS country,
+                        COALESCE(tp.state, sp.state) AS state,
+                        COALESCE(tp.city, sp.city) AS city
+                 FROM users u
+                 LEFT JOIN teacher_profiles tp ON tp.user_id = u.id
+                 LEFT JOIN student_profiles sp ON sp.user_id = u.id
+                 WHERE u.agency_id=$1 AND u.status='approved'`;
     const params = [agency_id];
     if (role) {
       if (!['teacher', 'student', 'admin'].includes(role)) {
         return res.status(400).json({ error: 'Invalid role filter' });
       }
-      query += ` AND role=$2`;
+      query += ` AND u.role=$2`;
       params.push(role);
     }
-    query += ' ORDER BY full_name ASC';
+    query += ' ORDER BY u.full_name ASC';
     const result = await client.query(query, params);
     res.json({ users: result.rows });
   } finally {

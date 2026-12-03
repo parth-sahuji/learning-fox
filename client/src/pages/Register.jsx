@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AnimatedBackground from '../components/AnimatedBackground';
 import api from '../api';
+import LocationSelect from '../components/LocationSelect';
 
 const FLOAT_ICONS = ['📚','✏️','🔢','🧪','🌍','🎵','🚀','💡','🏆','⭐','🔬','📐'];
 
@@ -71,6 +72,8 @@ export default function Register() {
     class: '', subjects: [], school_board: '', locality: '', days_per_week: 3,
   });
 
+  const [loc, setLoc] = useState({ country: '', state: '', city: '' }); // both roles
+
   // Step 3 — docs (teacher)
   const [resumeFile, setResumeFile] = useState(null);
   const [aadharFile, setAadharFile] = useState(null);
@@ -136,6 +139,7 @@ export default function Register() {
         password: form.password,
         role,
         terms_accepted: true,
+        ...loc,
         ...(role === 'teacher' ? {
           education: teacherProfile.education,
           skills: teacherProfile.skills,
@@ -308,6 +312,10 @@ export default function Register() {
               </div>
             </div>
             <div>
+              <label className="label">Location</label>
+              <LocationSelect value={loc} onChange={setLoc} />
+            </div>
+            <div>
               <label className="label">Languages Known</label>
               <input className="input" placeholder="e.g. Hindi, English, Marathi" value={teacherProfile.languages}
                 onChange={setTP('languages')} />
@@ -350,6 +358,10 @@ export default function Register() {
                   </button>
                 ))}
               </div>
+            </div>
+            <div>
+              <label className="label">Country / State / City</label>
+              <LocationSelect value={loc} onChange={setLoc} />
             </div>
             <div>
               <label className="label">Locality / Area</label>

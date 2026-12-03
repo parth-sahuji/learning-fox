@@ -39,6 +39,7 @@ router.post('/register', (req, res, next) => {
     class: studentClass,
     subject_needs,
     days_per_week, address: addressRaw, school_board, locality,
+    country, state, city,
   } = req.body;
 
   const address = addressRaw || locality || '';
@@ -46,6 +47,9 @@ router.post('/register', (req, res, next) => {
   const class_from = teach_class_from || '';
   const class_to = teach_class_to || '';
   const subjects = subject_needs || (role === 'student' ? subjects_taught_raw : '') || '';
+
+  // ponytail: state not enforced here (a few tiny countries have none); the UI requires it when states exist.
+  if (!country || !city) return res.status(400).json({ error: 'Country and city are required' });
 
   // Role-specific requiredness (conditional on role, so not expressed in the schema itself)
   if (role === 'teacher') {
@@ -103,23 +107,23 @@ router.post('/register', (req, res, next) => {
         : '';
       await client.query(
         `INSERT INTO teacher_profiles
-           (agency_id, user_id, aadhar_doc, resume_doc, teach_class_from, teach_class_to, subjects, languages, education, skills, bio)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           (agency_id, user_id, aadhar_doc, resume_doc, teach_class_from, teach_class_to, subjects, languages, education, skills, bio, country, state, city)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
          ON CONFLICT (user_id) DO NOTHING`,
         [agency_id, user.id, aadharUrl, resumeUrl,
          class_from, class_to, subjects_taught, languages || '',
-         education || '', skills || '', bio || '']
+         education || '', skills || '', bio || '', country, state || '', city]
       );
     } else {
       await client.query(
         `INSERT INTO student_profiles
-           (agency_id, user_id, class, subjects, days_per_week, address, school_board, locality)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+           (agency_id, user_id, class, subjects, days_per_week, address, school_board, locality, country, state, city)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
          ON CONFLICT (user_id) DO NOTHING`,
         [agency_id, user.id,
          studentClass, subjects,
          days_per_week || 3,
-         address, school_board || '', locality || '']
+         address, school_board || '', locality || '', country, state || '', city]
       );
     }
 
