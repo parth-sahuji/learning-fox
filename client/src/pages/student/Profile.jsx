@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../api';
+import LocationSelect from '../../components/LocationSelect';
 
 const CLASSES = ['1','2','3','4','5','6','7','8','9','10','11','12','College/UG'];
 const BOARDS = ['CBSE','ICSE','IGCSE','IB','Maharashtra State Board','UP Board','Bihar Board','MP Board','Other State Board'];
@@ -7,7 +8,7 @@ const SUBJECTS_LIST = ['All Subjects', 'Mathematics','Physics','Chemistry','Biol
 
 export default function StudentProfile() {
   const [user, setUser] = useState({});
-  const [form, setForm] = useState({ full_name:'', phone:'', class:'', subjects:[], locality:'', school_board:'', days_per_week:3, address:'' });
+  const [form, setForm] = useState({ full_name:'', phone:'', class:'', subjects:[], locality:'', school_board:'', days_per_week:3, address:'', country:'', state:'', city:'' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
@@ -19,7 +20,7 @@ export default function StudentProfile() {
       const subs = p.subjects ? p.subjects.split(',').map(s=>s.trim()).filter(Boolean) : [];
       setForm({ full_name:r.data.user.full_name||'', phone:r.data.user.phone||'',
         class:p.class||'', subjects:subs, locality:p.locality||'',
-        school_board:p.school_board||'', days_per_week:p.days_per_week||3, address:p.address||'' });
+        school_board:p.school_board||'', days_per_week:p.days_per_week||3, address:p.address||'', country:p.country||'', state:p.state||'', city:p.city||'' });
     }).finally(()=>setLoading(false));
   },[]);
 
@@ -32,7 +33,8 @@ export default function StudentProfile() {
     try {
       await api.put('/student/profile', { full_name:form.full_name, phone:form.phone,
         class:form.class, subjects:form.subjects.join(', '), locality:form.locality,
-        school_board:form.school_board, days_per_week:form.days_per_week, address:form.address });
+        school_board:form.school_board, days_per_week:form.days_per_week, address:form.address,
+        country:form.country, state:form.state, city:form.city });
       showToast('Profile saved!');
     } catch (err) { showToast(err.response?.data?.error||'Save failed.','error'); }
     finally { setSaving(false); }
@@ -87,6 +89,9 @@ export default function StudentProfile() {
               {[1,2,3,4,5,6,7].map(d=><button key={d} type="button" onClick={()=>set('days_per_week',d)}
                 className={`w-10 h-10 rounded-xl text-sm font-bold border-2 transition-all ${form.days_per_week===d?'bg-brand-500 border-brand-500 text-white':'border-[var(--border)] text-[var(--text-secondary)] hover:border-brand-400'}`}>{d}</button>)}
             </div>
+          </div>
+          <div><label className="label">Country / State / City</label>
+            <LocationSelect value={form} onChange={l=>setForm(f=>({...f,...l}))}/>
           </div>
           <div><label className="label">Locality / Area</label>
             <input className="input" placeholder="e.g. Koregaon Park, Pune" value={form.locality} onChange={e=>set('locality',e.target.value)}/>

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import api from '../../api';
+import LocationSelect from '../../components/LocationSelect';
 
 export default function AdminTeachers() {
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [loc, setLoc] = useState({ country: '', state: '', city: '' });
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function AdminTeachers() {
     t.full_name?.toLowerCase().includes(search.toLowerCase()) ||
     t.email?.toLowerCase().includes(search.toLowerCase()) ||
     t.phone?.includes(search)
-  );
+  ).filter(t => ['country', 'state', 'city'].every(k => !loc[k] || t[k] === loc[k]));
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -45,6 +47,7 @@ export default function AdminTeachers() {
         <input type="text" className="input sm:max-w-xs" placeholder="Search name, email, phone..."
           value={search} onChange={e => setSearch(e.target.value)} />
       </div>
+      <LocationSelect any value={loc} onChange={setLoc} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* List */}

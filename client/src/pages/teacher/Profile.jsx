@@ -39,6 +39,7 @@ function DocUpload({ label, field, endpoint, current }) {
 
 import { useState, useEffect, useRef } from 'react';
 import api from '../../api';
+import LocationSelect from '../../components/LocationSelect';
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const TIMES = ['6:00 AM','7:00 AM','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM'];
@@ -48,7 +49,7 @@ const LANGUAGES = ['Hindi','English','Marathi','Bengali','Tamil','Telugu','Gujar
 
 export default function TeacherProfile() {
   const [user, setUser] = useState({});
-  const [form, setForm] = useState({ full_name:'', phone:'', bio:'', education:'', skills:'', available_slots:[], class_from:'', class_to:'', subjects_taught:[], languages:[] });
+  const [form, setForm] = useState({ full_name:'', phone:'', bio:'', education:'', skills:'', available_slots:[], class_from:'', class_to:'', subjects_taught:[], languages:[], country:'', state:'', city:'' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
@@ -69,6 +70,7 @@ export default function TeacherProfile() {
         class_to: p.class_to||'',
         subjects_taught: p.subjects_taught ? p.subjects_taught.split(',').map(s=>s.trim()).filter(Boolean) : [],
         languages: p.languages ? p.languages.split(',').map(s=>s.trim()).filter(Boolean) : [],
+        country: p.country||'', state: p.state||'', city: p.city||'',
       });
     }).finally(()=>setLoading(false));
   },[]);
@@ -87,6 +89,7 @@ export default function TeacherProfile() {
         class_from:form.class_from, class_to:form.class_to,
         subjects_taught:form.subjects_taught.join(', '),
         languages:form.languages.join(', '),
+        country:form.country, state:form.state, city:form.city,
       });
       showToast('Profile saved!');
     } catch (err) { showToast(err.response?.data?.error||'Save failed.','error'); }
@@ -118,6 +121,9 @@ export default function TeacherProfile() {
             <div><label className="label">Phone</label><input type="tel" className="input" value={form.phone} onChange={e=>set('phone',e.target.value)}/></div>
           </div>
           <div><label className="label">Email (read-only)</label><input className="input opacity-60 cursor-not-allowed" value={user.email||''} readOnly/></div>
+          <div><label className="label">Country / State / City</label>
+            <LocationSelect value={form} onChange={l=>setForm(f=>({...f,...l}))}/>
+          </div>
           <div><label className="label">Bio</label><textarea className="input resize-none" rows={3} value={form.bio} onChange={e=>set('bio',e.target.value)} placeholder="Tell students about yourself..."/></div>
         </div>
 
