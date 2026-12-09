@@ -3,4 +3,5 @@ node_modules/
 *.log 
 server/.env
 .env
-server/uploads/client/dist/
+server/uploads/
+client/dist/

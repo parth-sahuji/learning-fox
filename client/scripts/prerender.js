@@ -14,7 +14,7 @@ const ROOT = join(__dirname, '..');
 const DIST = join(ROOT, 'dist');
 
 const ROUTES = [
-  '/', '/about', '/how-it-works', '/our-rules', '/locations',
+  '/', '/terms', '/how-it-works', '/our-rules', '/locations',
   '/subjects/mathematics', '/subjects/science', '/subjects/english',
   ...locations.map(l => `/locations/${l.countrySlug}/${l.slug}`),
   ...locations.map(l => `/tutor-jobs/${l.countrySlug}/${l.slug}`),

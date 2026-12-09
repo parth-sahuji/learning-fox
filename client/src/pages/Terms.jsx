@@ -1,8 +1,18 @@
+import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL } from '../components/StickyHeader';
 
 export default function Terms() {
   return (
+    <>
+      <Helmet>
+        <title>Terms & Conditions | Learning Foxx</title>
+        <meta name="description" content="Learn about our terms and conditions for using the Learning Foxx tuition platform." />
+      </Helmet>
+      <div className="min-h-screen bg-[var(--bg-primary)]" style={{paddingTop:'68px'}}>
+        {/* ... keep all your existing content here ... */}
+      </div>
+    
     <div className="min-h-screen bg-[var(--bg-primary)]" style={{paddingTop:'68px'}}>
       <div className="max-w-3xl mx-auto px-4 py-10">
         {/* Header */}
@@ -134,5 +144,6 @@ export default function Terms() {
         </div>
       </div>
     </div>
+    </>
   );
 }

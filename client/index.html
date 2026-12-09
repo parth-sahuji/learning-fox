@@ -1,34 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <title>Learning Foxx — Global Home Tutoring Platform | Find Tutors Worldwide</title>
-    
-    <meta name="description" content="Find verified home tutors worldwide with Learning Foxx — online or in-person. Connect with expert private tutors for all subjects and classes in India, USA, UK, Germany, France, Spain, Italy, Australia, New Zealand and more. Trusted global home tuition platform for students, teachers and parents." />
-    
-    <meta name="keywords" content="home tuition platform, home tutor near me, online tutor platform, private home tutor, find home tutor, hire home tutor, personal tutor, tutor marketplace, home tutors worldwide, global tutoring platform, Learning Foxx" />
-    <meta name="author" content="Learning Foxx" />
-    <meta name="robots" content="index, follow" />
-    
-    <meta name="google-site-verification" content="bZ-KrzhQHY6khwtKE4dt6W0PtHI4qLfdyvZENXJM4bw" />
-    
-    <link rel="canonical" href="https://www.learningfoxx.com/" />
-    
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.learningfoxx.com/" />
-    <meta property="og:title" content="Learning Foxx — Global Home Tutoring Platform" />
-    <meta property="og:description" content="Find verified home tutors worldwide — online or in-person. Connect with expert private tutors for all subjects and classes." />
-    <meta property="og:image" content="https://www.learningfoxx.com/fox-logo.png" />
-    <meta property="og:site_name" content="Learning Foxx" />
-    
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Learning Foxx — Global Home Tutoring Platform" />
-    <meta name="twitter:description" content="Find verified home tutors worldwide — online or in-person. Expert private tutors for all subjects." />
-    <meta name="twitter:image" content="https://www.learningfoxx.com/fox-logo.png" />
-    
-    <script type="application/ld+json">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Learning Foxx — Global Home Tutoring Platform | Find Tutors Worldwide</title>
+
+  <meta name="description"
+    content="Find verified home tutors worldwide with Learning Foxx — online or in-person. Connect with expert private tutors for all subjects and classes in India, USA, UK, Germany, France, Spain, Italy, Australia, New Zealand and more. Trusted global home tuition platform for students, teachers and parents." />
+
+  <meta name="keywords"
+    content="home tuition platform, home tutor near me, online tutor platform, private home tutor, find home tutor, hire home tutor, personal tutor, tutor marketplace, home tutors worldwide, global tutoring platform, Learning Foxx" />
+  <meta name="author" content="Learning Foxx" />
+  <!-- <meta name="robots" content="index, follow" /> -->
+
+  <meta name="google-site-verification" content="bZ-KrzhQHY6khwtKE4dt6W0PtHI4qLfdyvZENXJM4bw" />
+
+  <link rel="canonical" href="https://www.learningfoxx.com/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.learningfoxx.com/" />
+  <meta property="og:title" content="Learning Foxx — Global Home Tutoring Platform" />
+  <meta property="og:description"
+    content="Find verified home tutors worldwide — online or in-person. Connect with expert private tutors for all subjects and classes." />
+  <meta property="og:image" content="https://www.learningfoxx.com/fox-logo.png" />
+  <meta property="og:site_name" content="Learning Foxx" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Learning Foxx — Global Home Tutoring Platform" />
+  <meta name="twitter:description"
+    content="Find verified home tutors worldwide — online or in-person. Expert private tutors for all subjects." />
+  <meta name="twitter:image" content="https://www.learningfoxx.com/fox-logo.png" />
+
+  const app = <React.StrictMode>
+    <App />
+    <Analytics />
+  </React.StrictMode>;
+  const root = document.getElementById('root');
+  root.hasChildNodes() ? ReactDOM.hydrateRoot(root, app) : ReactDOM.createRoot(root).render(app);
+
+  <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
@@ -111,21 +123,25 @@
       ]
     }
     </script>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    
-    <link rel="icon" type="image/png" href="/fox-logo.png" />
-    <link rel="apple-touch-icon" href="/fox-logo.png" />
-    
-    <!-- ponytail: hreflang removed — it's for translated alternates of the same page, and
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <link rel="icon" type="image/png" href="/fox-logo.png" />
+  <link rel="apple-touch-icon" href="/fox-logo.png" />
+
+  <!-- ponytail: hreflang removed — it's for translated alternates of the same page, and
          every Learning Foxx page is unique English content per city, not a translation.
          Geo-targeting comes from unique URLs/content per city + areaServed below instead.
          Revisit only if a page gets a real non-English translation. -->
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
 </html>

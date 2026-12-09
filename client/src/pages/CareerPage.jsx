@@ -21,12 +21,17 @@ export default function CareerPage() {
 
   if (!loc) {
     return (
+      <>
+      <Helmet>
+        <meta name="robots" content="noindex" />
+      </Helmet>
       <div className="min-h-screen flex items-center justify-center" style={{ paddingTop: '56px' }}>
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">City not found</h1>
           <Link to="/locations" className="btn-primary inline-block">Browse all cities</Link>
         </div>
       </div>
+      </>
     );
   }
 
