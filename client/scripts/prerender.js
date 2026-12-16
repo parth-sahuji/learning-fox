@@ -1,6 +1,6 @@
 // ponytail: pure Node + already-installed Vite/React SSR, no headless browser (Chromium doesn't reliably launch in
 // Vercel's build container - see libnspr4.so failures). Location/tutor-jobs routes are generated from locations.js;
-// the remaining marketing routes are hardcoded (mirror sitemap.xml, keep in sync manually). Ceiling: still a fixed
+// the remaining marketing routes are hardcoded in ROUTES, which also generates sitemap.xml. Ceiling: still a fixed
 // route list overall. Upgrade path: if routes go dynamic/user-generated, this stops scaling -> real SSR framework
 // (Next/Remix) then.
 import { execSync } from 'child_process';
@@ -50,3 +50,9 @@ for (const route of ROUTES) {
   writeFileSync(outPath, html);
   console.log('prerendered', route);
 }
+
+// ponytail: sitemap generated from ROUTES, no lastmod (can't be honest without per-page edit dates); add when pages have real dates
+writeFileSync(join(DIST, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  ROUTES.map(r => `<url><loc>https://www.learningfoxx.com${r}</loc></url>`).join('\n') + '\n</urlset>\n');
+console.log('sitemap.xml written,', ROUTES.length, 'urls');

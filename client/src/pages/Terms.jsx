@@ -8,11 +8,8 @@ export default function Terms() {
       <Helmet>
         <title>Terms & Conditions | Learning Foxx</title>
         <meta name="description" content="Learn about our terms and conditions for using the Learning Foxx tuition platform." />
+        <link rel="canonical" href="https://www.learningfoxx.com/terms" />
       </Helmet>
-      <div className="min-h-screen bg-[var(--bg-primary)]" style={{paddingTop:'68px'}}>
-        {/* ... keep all your existing content here ... */}
-      </div>
-    
     <div className="min-h-screen bg-[var(--bg-primary)]" style={{paddingTop:'68px'}}>
       <div className="max-w-3xl mx-auto px-4 py-10">
         {/* Header */}
