@@ -5,3 +5,4 @@ server/.env
 .env
 server/uploads/
 client/dist/
+client/dist-ssr/

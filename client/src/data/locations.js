@@ -1,5 +1,4 @@
-// One entry = one Find-a-Tutor page + one Tutoring-Jobs page, both auto-generated.
-// To add a city: add an object here. No new files, no new routes.
+// One entry = one city. Pages are published per audience below. To add a city: add an object here.
 export const locations = [
   { slug: 'mumbai', city: 'Mumbai', region: 'Maharashtra', country: 'India', countrySlug: 'india', flag: '🇮🇳', boards: 'CBSE, ICSE, State Board & IB',
     areas: ['Andheri East', 'Andheri West', 'Bandra', 'Borivali', 'Dadar', 'Powai', 'Malad', 'Juhu', 'Kurla', 'Ghatkopar', 'Thane', 'Navi Mumbai', 'Vashi', 'Worli'] },
@@ -75,8 +74,14 @@ export const locations = [
     areas: ['Tauranga CBD', 'Mount Maunganui', 'Papamoa', 'Bethlehem', 'Otumoetai', 'Greerton', 'Welcome Bay', 'Judea', 'Gate Pa', 'Matua'] },
 ];
 
-export const findLocation = (countrySlug, slug) =>
-  locations.find(l => l.countrySlug === countrySlug && l.slug === slug);
+// ponytail: a student page goes live only once a vetted tutor exists there (add its slug to LIVE).
+// Tutor-hiring pages are India-only for now. Ceiling: hand-edited list; move to a DB flag when flipped weekly.
+const LIVE = []; // e.g. ['pune']
+export const isLive = (l) => LIVE.includes(l.slug);
+export const liveLocations = locations.filter(isLive);
+export const hiringLocations = locations.filter(l => l.country === 'India');
+export const findLive = (c, s) => liveLocations.find(l => l.countrySlug === c && l.slug === s);
+export const findHiring = (c, s) => hiringLocations.find(l => l.countrySlug === c && l.slug === s);
 
 export const subjects = [
   { name: 'Maths', icon: '🔢' }, { name: 'English', icon: '📚' }, { name: 'Science', icon: '🔬' },

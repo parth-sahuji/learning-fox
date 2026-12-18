@@ -30,8 +30,8 @@ export default function PendingApproval() {
 
         <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] mb-6 text-left">
           <p className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wide mb-2">Contact Support</p>
-          <a href="tel:8340173069" className="flex items-center gap-2 text-sm text-brand-500 hover:text-brand-600 mb-1">
-            📞 8340173069
+          <a href="tel:+918340173069" className="flex items-center gap-2 text-sm text-brand-500 hover:text-brand-600 mb-1">
+            📞 +91 83401 73069
           </a>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-2 text-sm text-brand-500 hover:text-brand-600 mb-1">
             ✉️ {SUPPORT_EMAIL}

@@ -42,7 +42,7 @@ export default function Footer() {
             <li><Link to="/terms" className="hover:underline">Terms</Link></li>
             <li><a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">{CONTACT_EMAIL}</a></li>
             <li><a href={`mailto:${SUPPORT_EMAIL}`} className="hover:underline">{SUPPORT_EMAIL}</a></li>
-            <li><a href={`tel:${SUPPORT_PHONE}`} className="hover:underline">{SUPPORT_PHONE}</a></li>
+            <li><a href={`tel:${SUPPORT_PHONE}`} className="hover:underline">+91 83401 73069</a></li>
           </ul>
         </div>
       </div>

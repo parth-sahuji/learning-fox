@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
-import { findLocation, subjects } from '../data/locations';
+import { findHiring, subjects } from '../data/locations';
 
 const buildFaqs = (loc) => [
   { q: `How do I become a tutor in ${loc.city} on Learning Foxx?`,
@@ -17,7 +17,7 @@ const buildFaqs = (loc) => [
 
 export default function CareerPage() {
   const { country, city } = useParams();
-  const loc = findLocation(country, city);
+  const loc = findHiring(country, city);
 
   if (!loc) {
     return (

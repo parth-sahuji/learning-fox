@@ -68,6 +68,6 @@ Open **http://localhost:5173**
 | `VITE_API_URL` | Your Railway backend URL |
 
 ## 📞 Support
-- Phone: 8340173069
+- Phone: +91 83401 73069
 - Email: support@learningfoxx.com
 - WhatsApp: [Chat](https://wa.me/918340173069)

@@ -129,7 +129,7 @@ export default function Terms() {
               For any questions about these Terms, please contact us:
             </p>
             <div className="mt-2 flex flex-col gap-1">
-              <a href="tel:8340173069" className="text-brand-500 hover:text-brand-600 font-medium">📞 8340173069</a>
+              <a href="tel:+918340173069" className="text-brand-500 hover:text-brand-600 font-medium">📞 +91 83401 73069</a>
               <a href={`mailto:${CONTACT_EMAIL}`} className="text-brand-500 hover:text-brand-600 font-medium">✉️ {CONTACT_EMAIL}</a>
               <a href="https://wa.me/918340173069" className="text-brand-500 hover:text-brand-600 font-medium">💬 WhatsApp: wa.me/918340173069</a>
             </div>

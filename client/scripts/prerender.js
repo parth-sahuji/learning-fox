@@ -7,7 +7,7 @@ import { execSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { locations } from '../src/data/locations.js';
+import { liveLocations, hiringLocations } from '../src/data/locations.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -16,8 +16,8 @@ const DIST = join(ROOT, 'dist');
 const ROUTES = [
   '/', '/terms', '/how-it-works', '/our-rules', '/locations',
   '/subjects/mathematics', '/subjects/science', '/subjects/english',
-  ...locations.map(l => `/locations/${l.countrySlug}/${l.slug}`),
-  ...locations.map(l => `/tutor-jobs/${l.countrySlug}/${l.slug}`),
+  ...liveLocations.map(l => `/locations/${l.countrySlug}/${l.slug}`),
+  ...hiringLocations.map(l => `/tutor-jobs/${l.countrySlug}/${l.slug}`),
 ];
 
 execSync('npx vite build --ssr src/entry-server.jsx --outDir dist-ssr', { cwd: ROOT, stdio: 'inherit' });

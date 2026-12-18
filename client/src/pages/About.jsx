@@ -42,8 +42,7 @@ export default function About() {
             🏆 Trusted Home Tuition Platform — Worldwide
           </p>
           <p className="text-[var(--text-secondary)] text-base leading-relaxed max-w-xl mx-auto mb-8">
-            We connect students, teachers and parents with qualified, verified tutors across India, the USA, the UK, Germany,
-            France, Spain, Italy, Australia, New Zealand and beyond — proudly rooted in Pune, our founding city.
+            We connect students, teachers and parents with admin-vetted tutors across India and online for students abroad — proudly rooted in Pune, our founding city.
             Choose an in-person home tutor or an online tutor from anywhere in the world. Quality education, delivered your way — affordable, safe, and reliable.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
@@ -57,7 +56,7 @@ export default function About() {
 
           {/* Trust strip */}
           <div className="flex flex-wrap justify-center gap-6 mt-10">
-            {['✅ Verified Tutors', '🌍 9 Countries, Online Too', '💻 Remote & In-Person', '🔒 Safe & Secure', '⭐ Best Results'].map(b => (
+            {['✅ Admin-Vetted Tutors', '💻 Remote & In-Person', '🔒 Safe & Secure'].map(b => (
               <span key={b} className="text-sm text-[var(--text-secondary)] font-semibold">{b}</span>
             ))}
           </div>
@@ -206,8 +205,7 @@ export default function About() {
             Ready to Start Learning?
           </h2>
           <p className="text-[var(--text-secondary)] mb-6">
-            Join hundreds of students and teachers already on Learning Foxx.
-            Registration is free. Get matched with the right tutor within 1–2 days.
+            Registration is free. An admin matches you with a vetted tutor after you register.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link to="/register" className="btn-primary px-8 py-3 text-base">🦊 Register Free</Link>

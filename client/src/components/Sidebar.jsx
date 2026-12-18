@@ -10,6 +10,7 @@ const navItems = {
     { to: '/admin/students',    label: 'All Students',    icon: '🎓' },
     { to: '/admin/teachers',    label: 'All Teachers',    icon: '📚' },
     { to: '/admin/fees',        label: 'Fee Records',     icon: '₹'  },
+    { to: '/admin/locations',   label: 'Location Demand', icon: '📍' },
   ],
   teacher: [
     { to: '/teacher',           label: 'Dashboard',   icon: '🏠', end: true },

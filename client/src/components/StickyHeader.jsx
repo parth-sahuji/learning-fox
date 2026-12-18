@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 
-const SUPPORT_PHONE = '8340173069';
+const SUPPORT_PHONE = '+918340173069';
 const SUPPORT_EMAIL = 'support@learningfoxx.com'; // account/website problems
 const CONTACT_EMAIL = 'contact-us@learningfoxx.com'; // general enquiries
 const WHATSAPP_NUMBER = '918340173069';
@@ -84,7 +84,7 @@ export default function StickyHeader() {
                 </span>
                 <span className="contact-text font-mono font-black text-white text-sm sm:text-lg tracking-wider"
                   style={{ textShadow: '0 0 12px rgba(255,200,100,0.8), 0 2px 4px rgba(0,0,0,0.5)' }}>
-                  {SUPPORT_PHONE}
+                  +91 83401 73069
                 </span>
               </div>
             </a>

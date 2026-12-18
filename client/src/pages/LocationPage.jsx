@@ -1,7 +1,7 @@
 import { Helmet } from 'react-helmet';
 
 import { Link, useParams } from 'react-router-dom';
-import { findLocation, subjects } from '../data/locations';
+import { findLive, subjects } from '../data/locations';
 
 const buildFaqs = (loc) => [
   { q: `How much does a home tutor cost in ${loc.city}?`,
@@ -13,12 +13,12 @@ const buildFaqs = (loc) => [
   { q: `What subjects and boards are covered in ${loc.city}?`,
     a: `Tutors in ${loc.city} cover ${loc.boards}, along with core subjects like Maths, Science, and English.` },
   { q: `How long does it take to get matched with a tutor in ${loc.city}?`,
-    a: `Most students in ${loc.city} are matched with a vetted tutor within 1-2 days of registering.` },
+    a: `After you register, an admin reviews your request and matches you with a vetted tutor in ${loc.city}. We contact you once a suitable tutor is available.` },
 ];
 
 export default function LocationPage() {
   const { country, city } = useParams();
-  const loc = findLocation(country, city);
+  const loc = findLive(country, city);
 
   if (!loc) {
     return (

@@ -172,7 +172,7 @@ export default function Login() {
         </div>
 
         <div className="flex items-center justify-center gap-5 mt-5">
-          {['✅ Verified Tutors','🔒 Safe & Secure','⭐ Best Results'].map(b => (
+          {['✅ Admin-Vetted Tutors','🔒 Safe & Secure'].map(b => (
             <span key={b} className="text-xs text-[var(--text-secondary)] font-semibold">{b}</span>
           ))}
         </div>

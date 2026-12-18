@@ -165,6 +165,29 @@ router.get('/users', async (req, res) => {
   }
 });
 
+// GET /api/admin/location-demand - registrants per city (pending + approved), used to decide which city pages to open
+router.get('/location-demand', async (req, res) => {
+  const { agency_id } = req.user;
+  const client = await pool.connect();
+  try {
+    const result = await client.query(
+      `SELECT lower(trim(COALESCE(tp.country, sp.country))) AS country,
+              lower(trim(COALESCE(tp.city, sp.city))) AS city,
+              u.role, u.status, COUNT(*)::int AS n
+       FROM users u
+       LEFT JOIN teacher_profiles tp ON tp.user_id = u.id
+       LEFT JOIN student_profiles sp ON sp.user_id = u.id
+       WHERE u.agency_id=$1 AND u.role IN ('student','teacher') AND u.status IN ('pending','approved')
+         AND COALESCE(tp.city, sp.city) IS NOT NULL
+       GROUP BY 1, 2, 3, 4`,
+      [agency_id]
+    );
+    res.json({ rows: result.rows });
+  } finally {
+    client.release();
+  }
+});
+
 // GET /api/admin/assignments
 router.get('/assignments', async (req, res) => {
   const { agency_id } = req.user;

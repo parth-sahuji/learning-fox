@@ -22,6 +22,7 @@ import Vetting from './pages/admin/Vetting';
 import Matcher from './pages/admin/Matcher';
 import Assignments from './pages/admin/Assignments';
 import AdminFees from './pages/admin/Fees';
+import LocationDemand from './pages/admin/LocationDemand';
 import AdminStudents from './pages/admin/Students';
 import AdminTeachers from './pages/admin/Teachers';
 
@@ -87,6 +88,7 @@ export default function App({ ssrPath } = {}) {
                 <Route path="/admin/students" element={<AdminStudents />} />
                 <Route path="/admin/teachers" element={<AdminTeachers />} />
                 <Route path="/admin/fees" element={<AdminFees />} />
+                <Route path="/admin/locations" element={<LocationDemand />} />
               </Route>
             </Route>
 
