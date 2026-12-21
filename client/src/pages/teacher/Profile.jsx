@@ -39,6 +39,7 @@ function DocUpload({ label, field, endpoint, current }) {
 
 import { useState, useEffect, useRef } from 'react';
 import api from '../../api';
+import { TutorMode, localZone } from '../../components/ModeFields';
 import LocationSelect from '../../components/LocationSelect';
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -49,7 +50,7 @@ const LANGUAGES = ['Hindi','English','Marathi','Bengali','Tamil','Telugu','Gujar
 
 export default function TeacherProfile() {
   const [user, setUser] = useState({});
-  const [form, setForm] = useState({ full_name:'', phone:'', bio:'', education:'', skills:'', available_slots:[], class_from:'', class_to:'', subjects_taught:[], languages:[], country:'', state:'', city:'' });
+  const [form, setForm] = useState({ full_name:'', phone:'', bio:'', education:'', skills:'', available_slots:[], class_from:'', class_to:'', subjects_taught:[], languages:[], country:'', state:'', city:'', teaches_online:true, teaches_offline:true, timezone:localZone() });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
@@ -66,11 +67,12 @@ export default function TeacherProfile() {
         education: p.education||'',
         skills: p.skills||'',
         available_slots: p.available_slots||[],
-        class_from: p.class_from||'',
-        class_to: p.class_to||'',
-        subjects_taught: p.subjects_taught ? p.subjects_taught.split(',').map(s=>s.trim()).filter(Boolean) : [],
+        class_from: p.teach_class_from||'',
+        class_to: p.teach_class_to||'',
+        subjects_taught: p.subjects ? p.subjects.split(',').map(s=>s.trim()).filter(Boolean) : [],
         languages: p.languages ? p.languages.split(',').map(s=>s.trim()).filter(Boolean) : [],
         country: p.country||'', state: p.state||'', city: p.city||'',
+        teaches_online: p.teaches_online ?? true, teaches_offline: p.teaches_offline ?? true, timezone: p.timezone||localZone(),
       });
     }).finally(()=>setLoading(false));
   },[]);
@@ -80,7 +82,9 @@ export default function TeacherProfile() {
   const toggleArr = (key,val) => set(key, form[key].includes(val) ? form[key].filter(x=>x!==val) : [...form[key],val]);
 
   const save = async e => {
-    e.preventDefault(); setSaving(true);
+    e.preventDefault();
+    if (!form.teaches_online && !form.teaches_offline) return showToast('Choose online, in person, or both.','error');
+    setSaving(true);
     try {
       await api.put('/teacher/profile', {
         full_name:form.full_name, phone:form.phone, bio:form.bio,
@@ -90,6 +94,7 @@ export default function TeacherProfile() {
         subjects_taught:form.subjects_taught.join(', '),
         languages:form.languages.join(', '),
         country:form.country, state:form.state, city:form.city,
+        teaches_online:form.teaches_online, teaches_offline:form.teaches_offline, timezone:form.timezone,
       });
       showToast('Profile saved!');
     } catch (err) { showToast(err.response?.data?.error||'Save failed.','error'); }
@@ -164,6 +169,11 @@ export default function TeacherProfile() {
           <div><label className="label">Skills & Specializations</label>
             <textarea className="input resize-none" rows={2} value={form.skills} onChange={e=>set('skills',e.target.value)} placeholder="e.g. JEE coaching, NEET preparation, Algebra"/>
           </div>
+        </div>
+
+        {/* Lesson mode + timezone */}
+        <div className="card">
+          <TutorMode online={form.teaches_online} offline={form.teaches_offline} timezone={form.timezone} onChange={patch=>setForm(f=>({...f,...patch}))} />
         </div>
 
         {/* Time Slots */}

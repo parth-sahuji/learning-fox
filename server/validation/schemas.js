@@ -30,6 +30,10 @@ const bio = z.string().trim().max(2000).refine(...noHtml('Bio')).optional();
 const address = z.string().trim().min(3, 'Address/location is required').max(500).refine(...noHtml('Address'));
 const studentClass = requiredShortText(20, 'Class');
 const daysPerWeek = z.coerce.number().int().min(1).max(7).optional();
+// Lesson mode: students ask for online / in person / either; tutors tick what they offer (at least one).
+const mode = z.enum(['online', 'offline', 'either']).optional();
+const teachModes = { teaches_online: z.boolean().optional(), teaches_offline: z.boolean().optional(), timezone: shortText(60, 'Timezone') };
+const atLeastOneMode = [(d) => d.teaches_online !== false || d.teaches_offline !== false, { message: 'Choose online, in person, or both' }];
 
 // Storage paths returned by our own upload endpoints, e.g. teacher/42/aadhar.pdf.
 // Anything else (including another user's path) is rejected outright.
@@ -69,7 +73,8 @@ const registerCombined = z.object({
   school_board: shortText(100, 'School board'),
   locality: shortText(200, 'Locality'),
   ...loc,
-});
+  mode, ...teachModes,
+}).refine(...atLeastOneMode);
 
 const registerStudent = z.object({
   email, password, full_name: fullName, phone, agency_id: agencyId,
@@ -109,7 +114,8 @@ const teacherProfileUpdate = z.object({
   subjects_taught: shortText(500, 'Subjects'),
   languages: shortText(200, 'Languages'),
   ...loc,
-});
+  ...teachModes,
+}).refine(...atLeastOneMode);
 
 // ── Student ───────────────────────────────────────────────────────────────
 const studentProfileUpdate = z.object({
@@ -122,6 +128,7 @@ const studentProfileUpdate = z.object({
   school_board: shortText(100, 'School board'),
   days_per_week: daysPerWeek,
   ...loc,
+  mode,
 });
 
 // ── Admin ─────────────────────────────────────────────────────────────────

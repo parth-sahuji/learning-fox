@@ -113,4 +113,8 @@ DO $$ BEGIN
   BEGIN ALTER TABLE student_profiles ADD COLUMN country VARCHAR(100), ADD COLUMN state VARCHAR(100), ADD COLUMN city VARCHAR(100); EXCEPTION WHEN duplicate_column THEN NULL; END;
   BEGIN ALTER TABLE users ADD COLUMN failed_login_attempts INTEGER NOT NULL DEFAULT 0; EXCEPTION WHEN duplicate_column THEN NULL; END;
   BEGIN ALTER TABLE users ADD COLUMN lockout_until TIMESTAMP WITH TIME ZONE; EXCEPTION WHEN duplicate_column THEN NULL; END;
+  BEGIN ALTER TABLE student_profiles ADD COLUMN mode VARCHAR(10) NOT NULL DEFAULT 'either' CHECK (mode IN ('online','offline','either')); EXCEPTION WHEN duplicate_column THEN NULL; END;
+  BEGIN ALTER TABLE teacher_profiles ADD COLUMN teaches_online BOOLEAN NOT NULL DEFAULT TRUE, ADD COLUMN teaches_offline BOOLEAN NOT NULL DEFAULT TRUE; EXCEPTION WHEN duplicate_column THEN NULL; END;
+  BEGIN ALTER TABLE teacher_profiles ADD CONSTRAINT teacher_mode_chk CHECK (teaches_online OR teaches_offline); EXCEPTION WHEN duplicate_object THEN NULL; END;
+  BEGIN ALTER TABLE teacher_profiles ADD COLUMN timezone VARCHAR(60); EXCEPTION WHEN duplicate_column THEN NULL; END;
 END $$;

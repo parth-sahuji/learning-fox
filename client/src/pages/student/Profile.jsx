@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../../api';
 import LocationSelect from '../../components/LocationSelect';
+import { StudentMode } from '../../components/ModeFields';
+import { boardOptions } from '../../data/countries';
 
 const CLASSES = ['1','2','3','4','5','6','7','8','9','10','11','12','College/UG'];
 const BOARDS = ['CBSE','ICSE','IGCSE','IB','Maharashtra State Board','UP Board','Bihar Board','MP Board','Other State Board'];
@@ -8,7 +10,7 @@ const SUBJECTS_LIST = ['All Subjects', 'Mathematics','Physics','Chemistry','Biol
 
 export default function StudentProfile() {
   const [user, setUser] = useState({});
-  const [form, setForm] = useState({ full_name:'', phone:'', class:'', subjects:[], locality:'', school_board:'', days_per_week:3, address:'', country:'', state:'', city:'' });
+  const [form, setForm] = useState({ full_name:'', phone:'', class:'', subjects:[], locality:'', school_board:'', days_per_week:3, address:'', country:'', state:'', city:'', mode:'either' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
@@ -20,7 +22,7 @@ export default function StudentProfile() {
       const subs = p.subjects ? p.subjects.split(',').map(s=>s.trim()).filter(Boolean) : [];
       setForm({ full_name:r.data.user.full_name||'', phone:r.data.user.phone||'',
         class:p.class||'', subjects:subs, locality:p.locality||'',
-        school_board:p.school_board||'', days_per_week:p.days_per_week||3, address:p.address||'', country:p.country||'', state:p.state||'', city:p.city||'' });
+        school_board:p.school_board||'', days_per_week:p.days_per_week||3, address:p.address||'', country:p.country||'', state:p.state||'', city:p.city||'', mode:p.mode||'either' });
     }).finally(()=>setLoading(false));
   },[]);
 
@@ -34,7 +36,7 @@ export default function StudentProfile() {
       await api.put('/student/profile', { full_name:form.full_name, phone:form.phone,
         class:form.class, subjects:form.subjects.join(', '), locality:form.locality,
         school_board:form.school_board, days_per_week:form.days_per_week, address:form.address,
-        country:form.country, state:form.state, city:form.city });
+        country:form.country, state:form.state, city:form.city, mode:form.mode });
       showToast('Profile saved!');
     } catch (err) { showToast(err.response?.data?.error||'Save failed.','error'); }
     finally { setSaving(false); }
@@ -72,7 +74,7 @@ export default function StudentProfile() {
             </div>
             <div><label className="label">School Board</label>
               <select className="input" value={form.school_board} onChange={e=>set('school_board',e.target.value)}>
-                <option value="">— Select —</option>{BOARDS.map(b=><option key={b}>{b}</option>)}
+                <option value="">— Select —</option>{boardOptions(form.country, BOARDS).map(b=><option key={b}>{b}</option>)}
               </select>
             </div>
           </div>
@@ -83,6 +85,7 @@ export default function StudentProfile() {
                 className={`text-xs px-3 py-1.5 rounded-lg border transition-all ${form.subjects.includes(s)?'bg-brand-500 border-brand-500 text-white':'bg-[var(--bg-secondary)] border-[var(--border)] text-[var(--text-secondary)] hover:border-brand-300'}`}>{s}</button>)}
             </div>
           </div>
+          <StudentMode value={form.mode} onChange={m=>set('mode',m)} />
           <div>
             <label className="label">Days Per Week</label>
             <div className="flex gap-2">

@@ -58,7 +58,7 @@ router.get('/profile', async (req, res) => {
 
 router.put('/profile', validate(schemas.teacherProfileUpdate), async (req, res) => {
   const { id: user_id, agency_id } = req.user;
-  const { full_name, phone, education, skills, available_slots, bio, class_from, class_to, subjects_taught, languages, country, state, city } = req.body;
+  const { full_name, phone, education, skills, available_slots, bio, class_from, class_to, subjects_taught, languages, country, state, city, teaches_online, teaches_offline, timezone } = req.body;
   const client = await pool.connect();
   try {
     if (full_name || phone) {
@@ -71,8 +71,8 @@ router.put('/profile', validate(schemas.teacherProfileUpdate), async (req, res) 
     // real schema.sql columns — the previous version wrote to class_from/class_to/
     // subjects_taught, which don't exist on teacher_profiles, so every save 500'd.
     await client.query(
-      `INSERT INTO teacher_profiles (agency_id, user_id, education, skills, available_slots, bio, teach_class_from, teach_class_to, subjects, languages, country, state, city)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+      `INSERT INTO teacher_profiles (agency_id, user_id, education, skills, available_slots, bio, teach_class_from, teach_class_to, subjects, languages, country, state, city, teaches_online, teaches_offline, timezone)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE($14::boolean,TRUE),COALESCE($15::boolean,TRUE),$16::varchar)
        ON CONFLICT (user_id) DO UPDATE SET
          education=COALESCE($3, teacher_profiles.education),
          skills=COALESCE($4, teacher_profiles.skills),
@@ -85,10 +85,14 @@ router.put('/profile', validate(schemas.teacherProfileUpdate), async (req, res) 
          country=COALESCE($11, teacher_profiles.country),
          state=COALESCE($12, teacher_profiles.state),
          city=COALESCE($13, teacher_profiles.city),
+         teaches_online=COALESCE($14::boolean, teacher_profiles.teaches_online),
+         teaches_offline=COALESCE($15::boolean, teacher_profiles.teaches_offline),
+         timezone=COALESCE($16::varchar, teacher_profiles.timezone),
          updated_at=NOW()`,
       [agency_id, user_id, education, skills,
        available_slots ? JSON.stringify(available_slots) : null,
-       bio, class_from, class_to, subjects_taught, languages, country, state, city]
+       bio, class_from, class_to, subjects_taught, languages, country, state, city,
+       teaches_online ?? null, teaches_offline ?? null, timezone ?? null]
     );
     res.json({ message: 'Profile updated successfully' });
   } finally { client.release(); }

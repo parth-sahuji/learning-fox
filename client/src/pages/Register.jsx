@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AnimatedBackground from '../components/AnimatedBackground';
 import api from '../api';
 import LocationSelect from '../components/LocationSelect';
+import { StudentMode, TutorMode, localZone } from '../components/ModeFields';
+import { boardOptions } from '../data/countries';
 
 const FLOAT_ICONS = ['📚','✏️','🔢','🧪','🌍','🎵','🚀','💡','🏆','⭐','🔬','📐'];
 
@@ -65,11 +67,12 @@ export default function Register() {
   const [teacherProfile, setTeacherProfile] = useState({
     education: '', skills: '', subjects: [], languages: '',
     teach_class_from: '1', teach_class_to: '12', bio: '',
+    teaches_online: true, teaches_offline: true, timezone: localZone(),
   });
 
   // Step 2 — student
   const [studentProfile, setStudentProfile] = useState({
-    class: '', subjects: [], school_board: '', locality: '', days_per_week: 3,
+    class: '', subjects: [], school_board: '', locality: '', days_per_week: 3, mode: 'either',
   });
 
   const [loc, setLoc] = useState({ country: '', state: '', city: '' }); // both roles
@@ -82,6 +85,8 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
+  // Boards/exams follow the chosen country (see data/countries.js); falls back to the Indian list until one is picked.
+  const boards = boardOptions(loc.country, BOARDS);
 
   const setF = key => e => setForm(f => ({ ...f, [key]: e.target.value }));
   const setTP = key => e => setTeacherProfile(p => ({ ...p, [key]: e.target.value }));
@@ -116,6 +121,7 @@ export default function Register() {
     if (role === 'teacher') {
       if (!teacherProfile.subjects.length) return setError('Select at least one subject.');
       if (!teacherProfile.languages.trim()) return setError('Please specify languages you can speak.');
+      if (!teacherProfile.teaches_online && !teacherProfile.teaches_offline) return setError('Choose online, in person, or both.');
       setStep(3);
     } else {
       if (!studentProfile.subjects.length) return setError('Select at least one subject.');
@@ -148,12 +154,16 @@ export default function Register() {
           teach_class_from: teacherProfile.teach_class_from,
           teach_class_to: teacherProfile.teach_class_to,
           bio: teacherProfile.bio,
+          teaches_online: teacherProfile.teaches_online,
+          teaches_offline: teacherProfile.teaches_offline,
+          timezone: teacherProfile.timezone,
         } : {
           class: studentProfile.class,
           subjects: studentProfile.subjects.join(', '),
           school_board: studentProfile.school_board,
           locality: studentProfile.locality,
           days_per_week: Number(studentProfile.days_per_week),
+          mode: studentProfile.mode,
         }),
       };
 
@@ -297,6 +307,8 @@ export default function Register() {
                 ))}
               </div>
             </div>
+            <TutorMode online={teacherProfile.teaches_online} offline={teacherProfile.teaches_offline} timezone={teacherProfile.timezone}
+              onChange={patch => setTeacherProfile(p => ({ ...p, ...patch }))} />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label">Teach Class From</label>
@@ -340,7 +352,7 @@ export default function Register() {
                 <label className="label">School Board</label>
                 <select className="input" value={studentProfile.school_board} onChange={setSP('school_board')} required>
                   <option value="">Select</option>
-                  {BOARDS.map(b => <option key={b} value={b}>{b}</option>)}
+                  {boards.map(b => <option key={b} value={b}>{b}</option>)}
                 </select>
               </div>
             </div>
@@ -368,6 +380,7 @@ export default function Register() {
               <input className="input" placeholder="e.g. Andheri West, Mumbai" value={studentProfile.locality}
                 onChange={setSP('locality')} required />
             </div>
+            <StudentMode value={studentProfile.mode} onChange={m => setStudentProfile(p => ({ ...p, mode: m }))} />
             <div>
               <label className="label">Days per Week</label>
               <select className="input" value={studentProfile.days_per_week} onChange={setSP('days_per_week')}>

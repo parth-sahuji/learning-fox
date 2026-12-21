@@ -19,7 +19,7 @@ router.get('/dashboard', requireApproved, async (req, res) => {
               -- Show teacher qualifications only (no contact info)
               tp.education, tp.skills, tp.subjects AS teacher_subjects, tp.languages,
               tp.teach_class_from, tp.teach_class_to,
-              tp.available_slots, tp.bio,
+              tp.available_slots, tp.bio, tp.teaches_online, tp.teaches_offline, tp.timezone,
               (SELECT fr.id FROM fee_records fr WHERE fr.assignment_id=a.id ORDER BY fr.created_at DESC LIMIT 1) AS latest_fee_id,
               (SELECT fr.status FROM fee_records fr WHERE fr.assignment_id=a.id ORDER BY fr.created_at DESC LIMIT 1) AS latest_fee_status,
               (SELECT fr.month_year FROM fee_records fr WHERE fr.assignment_id=a.id ORDER BY fr.created_at DESC LIMIT 1) AS latest_fee_month,
@@ -49,7 +49,7 @@ router.get('/profile', async (req, res) => {
 // PUT /api/student/profile
 router.put('/profile', validate(schemas.studentProfileUpdate), async (req, res) => {
   const { id: user_id, agency_id } = req.user;
-  const { full_name, phone, class: studentClass, subjects, locality, address, school_board, days_per_week, country, state, city } = req.body;
+  const { full_name, phone, class: studentClass, subjects, locality, address, school_board, days_per_week, country, state, city, mode } = req.body;
   const client = await pool.connect();
   try {
     if (full_name || phone) {
@@ -59,8 +59,8 @@ router.put('/profile', validate(schemas.studentProfileUpdate), async (req, res) 
       );
     }
     await client.query(
-      `INSERT INTO student_profiles (agency_id, user_id, class, subjects, locality, address, school_board, days_per_week, country, state, city)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      `INSERT INTO student_profiles (agency_id, user_id, class, subjects, locality, address, school_board, days_per_week, country, state, city, mode)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12::varchar,'either'))
        ON CONFLICT (user_id) DO UPDATE SET
          class=COALESCE($3,student_profiles.class),
          subjects=COALESCE($4,student_profiles.subjects),
@@ -71,8 +71,9 @@ router.put('/profile', validate(schemas.studentProfileUpdate), async (req, res) 
          country=COALESCE($9,student_profiles.country),
          state=COALESCE($10,student_profiles.state),
          city=COALESCE($11,student_profiles.city),
+         mode=COALESCE($12::varchar,student_profiles.mode),
          updated_at=NOW()`,
-      [agency_id, user_id, studentClass, subjects, locality, address, school_board, days_per_week ?? null, country, state, city]
+      [agency_id, user_id, studentClass, subjects, locality, address, school_board, days_per_week ?? null, country, state, city, mode ?? null]
     );
     res.json({ message: 'Profile updated.' });
   } finally { client.release(); }
