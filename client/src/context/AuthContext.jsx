@@ -52,6 +52,10 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const refreshUser = async () => {
+    try { const { data } = await api.get('/auth/me'); setUser(data.user); } catch {}
+  };
+
   const logout = () => {
     localStorage.removeItem('tutorapp_token');
     delete api.defaults.headers.common['Authorization'];
@@ -70,7 +74,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      user, loading, login, logout,
+      user, loading, login, logout, refreshUser,
       notifications, unreadCount,
       markNotificationsRead, loadNotifications
     }}>

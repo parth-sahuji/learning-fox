@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../../api';
 import LocationSelect from '../../components/LocationSelect';
+import TeacherProfile from '../teacher/Profile';
 
 export default function AdminTeachers() {
   const [teachers, setTeachers] = useState([]);
@@ -8,17 +9,26 @@ export default function AdminTeachers() {
   const [search, setSearch] = useState('');
   const [loc, setLoc] = useState({ country: '', state: '', city: '' });
   const [selected, setSelected] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     api.get('/admin/users?role=teacher').then(r => setTeachers(r.data.users)).finally(() => setLoading(false));
   }, []);
 
   const loadProfile = async (t) => {
+    setEditing(false);
     setSelected({ ...t, loading: true });
     try {
       const r = await api.get(`/admin/user-profile/${t.id}`);
       setSelected({ ...t, profile: r.data.profile, loading: false });
     } catch { setSelected({ ...t, loading: false }); }
+  };
+
+  // After an admin edit: refresh the list row and the detail panel.
+  const afterSave = async () => {
+    const r = await api.get('/admin/users?role=teacher');
+    setTeachers(r.data.users);
+    await loadProfile(r.data.users.find(x => x.id === selected.id) || selected);
   };
 
   const removeUser = async () => {
@@ -99,20 +109,24 @@ export default function AdminTeachers() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button onClick={() => setEditing(e => !e)} className="text-xs text-brand-300 hover:text-brand-200 px-2 py-1 rounded-lg border border-brand-700/40">{editing ? 'Cancel' : '✏️ Edit'}</button>
                   <button onClick={removeUser} className="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded-lg border border-red-700/40">Delete</button>
                   <button onClick={() => setSelected(null)} className="text-[var(--text-secondary)] hover:text-white p-1">✕</button>
                 </div>
               </div>
 
-              {selected.loading ? (
+              {editing ? <TeacherProfile key={selected.id} adminUserId={selected.id} onSaved={afterSave} /> : selected.loading ? (
                 <div className="space-y-2">{[...Array(4)].map((_,i) => <div key={i} className="shimmer h-10 rounded-xl"/>)}</div>
               ) : selected.profile ? (
                 <div className="space-y-3">
+                  {selected.profile.expected_fee && (
+                    <p className="text-sm text-[var(--text-secondary)]">💰 Expects <b className="text-[var(--text-primary)]">{selected.profile.fee_currency} {Number(selected.profile.expected_fee).toLocaleString()}</b> per {selected.profile.fee_period}. Only admin can see this.</p>
+                  )}
                   <div className="grid grid-cols-2 gap-3">
-                    {selected.profile.class_from && (
+                    {selected.profile.teach_class_from && (
                       <div className="p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)' }}>
                         <p className="text-xs text-[var(--text-secondary)]">Teaches</p>
-                        <p className="font-bold text-[var(--text-primary)]">Class {selected.profile.class_from}–{selected.profile.class_to}</p>
+                        <p className="font-bold text-[var(--text-primary)]">Class {selected.profile.teach_class_from}–{selected.profile.teach_class_to}</p>
                       </div>
                     )}
                     {selected.profile.languages && (
@@ -122,11 +136,11 @@ export default function AdminTeachers() {
                       </div>
                     )}
                   </div>
-                  {selected.profile.subjects_taught && (
+                  {selected.profile.subjects && (
                     <div className="p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)' }}>
                       <p className="text-xs text-[var(--text-secondary)] mb-1">Subjects</p>
                       <div className="flex flex-wrap gap-1.5">
-                        {selected.profile.subjects_taught.split(',').map((s,i) => (
+                        {selected.profile.subjects.split(',').map((s,i) => (
                           <span key={i} className="text-xs px-2 py-0.5 rounded-lg bg-purple-900/40 text-purple-300 border border-purple-700/40 font-medium">{s.trim()}</span>
                         ))}
                       </div>

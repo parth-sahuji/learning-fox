@@ -51,6 +51,7 @@ app.use('/api/health', publicLimiter);
 // Loose: everyday authenticated actions
 app.use('/api/teacher', authedLimiter);
 app.use('/api/student', authedLimiter);
+app.use('/api/profile', authedLimiter);
 app.use('/api/admin', authedLimiter);
 app.use('/api/auth/me', authedLimiter);
 app.use('/api/auth/notifications', authedLimiter);
@@ -63,6 +64,7 @@ app.use('/api/auth',    require('./routes/auth'));
 app.use('/api/admin',   require('./routes/admin'));
 app.use('/api/teacher', require('./routes/teacher'));
 app.use('/api/student', require('./routes/student'));
+app.use('/api/profile', require('./routes/profile'));
 
 app.get('/api/health', async (req, res) => {
   try {

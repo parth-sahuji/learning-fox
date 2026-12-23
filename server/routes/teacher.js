@@ -2,10 +2,12 @@ const express = require('express');
 const { pool } = require('../db');
 const { authenticate, requireRole, requireApproved } = require('../middleware/auth');
 const { uploadPortfolio, uploadRegDocs, PORTFOLIO_MIMES, REG_DOC_MIMES } = require('../multerConfig');
-const { uploadBufferToSupabase, getSignedUrl, getPublicUrl, deleteFromSupabase, docPath, extFromName, PORTFOLIO_BUCKET } = require('../supabaseStorage');
+const { uploadBufferToSupabase, getSignedUrl, getPublicUrl, deleteFromSupabase, docPath, extFromName, PORTFOLIO_BUCKET, DEFAULT_BUCKET } = require('../supabaseStorage');
 const { requireRealType } = require('../utils/fileSignature');
 const { validate } = require('../validation/validate');
 const schemas = require('../validation/schemas');
+const { submitProfileUpdate, pendingFor, photoUrl, FREE } = require('../utils/changeRequests');
+const { selfUpload } = require('../utils/selfUpload');
 
 const router = express.Router();
 router.use(authenticate, requireRole('teacher'));
@@ -46,55 +48,22 @@ router.get('/profile', async (req, res) => {
   const { id: user_id } = req.user;
   const client = await pool.connect();
   try {
-    const user    = await client.query('SELECT id, email, full_name, phone, status FROM users WHERE id=$1', [user_id]);
+    const user    = await client.query('SELECT id, email, full_name, phone, status, photo_path FROM users WHERE id=$1', [user_id]);
     const profile = await client.query('SELECT * FROM teacher_profiles WHERE user_id=$1', [user_id]);
     const p = profile.rows[0] || {};
     // aadhar_doc/resume_doc are private storage paths — resolve to short-lived signed URLs for viewing
     if (p.aadhar_doc) p.aadhar_doc = (await getSignedUrl(p.aadhar_doc)) || '';
     if (p.resume_doc) p.resume_doc = (await getSignedUrl(p.resume_doc)) || '';
-    res.json({ user: user.rows[0], profile: p });
+    const { photo_path, ...u } = user.rows[0];
+    res.json({ user: { ...u, photo_url: await photoUrl(photo_path) }, profile: p, pending: await pendingFor(client, user_id), free_fields: FREE.teacher });
   } finally { client.release(); }
 });
 
 router.put('/profile', validate(schemas.teacherProfileUpdate), async (req, res) => {
-  const { id: user_id, agency_id } = req.user;
-  const { full_name, phone, education, skills, available_slots, bio, class_from, class_to, subjects_taught, languages, country, state, city, teaches_online, teaches_offline, timezone } = req.body;
   const client = await pool.connect();
   try {
-    if (full_name || phone) {
-      await client.query(
-        'UPDATE users SET full_name=COALESCE($1,full_name), phone=COALESCE($2,phone), updated_at=NOW() WHERE id=$3',
-        [full_name, phone, user_id]
-      );
-    }
-    // ponytail: column names below (teach_class_from/teach_class_to/subjects) are the
-    // real schema.sql columns — the previous version wrote to class_from/class_to/
-    // subjects_taught, which don't exist on teacher_profiles, so every save 500'd.
-    await client.query(
-      `INSERT INTO teacher_profiles (agency_id, user_id, education, skills, available_slots, bio, teach_class_from, teach_class_to, subjects, languages, country, state, city, teaches_online, teaches_offline, timezone)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,COALESCE($14::boolean,TRUE),COALESCE($15::boolean,TRUE),$16::varchar)
-       ON CONFLICT (user_id) DO UPDATE SET
-         education=COALESCE($3, teacher_profiles.education),
-         skills=COALESCE($4, teacher_profiles.skills),
-         available_slots=COALESCE($5, teacher_profiles.available_slots),
-         bio=COALESCE($6, teacher_profiles.bio),
-         teach_class_from=COALESCE($7, teacher_profiles.teach_class_from),
-         teach_class_to=COALESCE($8, teacher_profiles.teach_class_to),
-         subjects=COALESCE($9, teacher_profiles.subjects),
-         languages=COALESCE($10, teacher_profiles.languages),
-         country=COALESCE($11, teacher_profiles.country),
-         state=COALESCE($12, teacher_profiles.state),
-         city=COALESCE($13, teacher_profiles.city),
-         teaches_online=COALESCE($14::boolean, teacher_profiles.teaches_online),
-         teaches_offline=COALESCE($15::boolean, teacher_profiles.teaches_offline),
-         timezone=COALESCE($16::varchar, teacher_profiles.timezone),
-         updated_at=NOW()`,
-      [agency_id, user_id, education, skills,
-       available_slots ? JSON.stringify(available_slots) : null,
-       bio, class_from, class_to, subjects_taught, languages, country, state, city,
-       teaches_online ?? null, teaches_offline ?? null, timezone ?? null]
-    );
-    res.json({ message: 'Profile updated successfully' });
+    const { pending } = await submitProfileUpdate(client, req.user, req.body);
+    res.json({ message: 'Profile updated successfully', pending });
   } finally { client.release(); }
 });
 
@@ -232,61 +201,16 @@ router.get('/fees', requireApproved, async (req, res) => {
 
 
 // POST /api/teacher/upload-aadhar — upload Aadhar after registration
-router.post('/upload-aadhar', requireApproved, (req, res, next) => {
-  uploadRegDocs(req, res, next);
-}, async (req, res) => {
-  const { id: user_id, agency_id } = req.user;
+// ID card and resume (re)upload. For approved teachers the new file waits for admin approval; for teachers still in
+// vetting it applies directly (and a rejected teacher who uploads goes back to pending). See utils/selfUpload.js.
+const docRoute = (field, label, keys) => (req, res) => {
   const files = req.files || {};
-  if (!files.aadhar_doc?.[0]) return res.status(400).json({ error: 'No file received' });
-  const client = await pool.connect();
-  try {
-    requireRealType(files.aadhar_doc[0].buffer, REG_DOC_MIMES, 'Aadhar document');
-    const path = await uploadBufferToSupabase(
-      files.aadhar_doc[0].buffer,
-      docPath('teacher', user_id, 'aadhar', extFromName(files.aadhar_doc[0].originalname)),
-      files.aadhar_doc[0].mimetype
-    );
-    await client.query(
-      `INSERT INTO teacher_profiles (agency_id, user_id, aadhar_doc)
-       VALUES ($1,$2,$3) ON CONFLICT (user_id) DO UPDATE SET aadhar_doc=$3, updated_at=NOW()`,
-      [agency_id, user_id, path]
-    );
-    const url = await getSignedUrl(path);
-    res.json({ message: 'Aadhar uploaded successfully', url });
-  } catch(err) {
-    console.error(err);
-    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Upload failed' });
-  } finally { client.release(); }
-});
+  const key = keys.find(k => files[k]?.[0]);
+  return key ? selfUpload(req, res, { field, file: files[key][0], label, mimes: REG_DOC_MIMES }) : res.status(400).json({ error: 'No file received' });
+};
 
-
-// POST /api/teacher/upload-resume
-router.post('/upload-resume', requireApproved, (req, res, next) => {
-  uploadRegDocs(req, res, next);
-}, async (req, res) => {
-  const { id: user_id, agency_id } = req.user;
-  const files = req.files || {};
-  const fileKey = files.aadhar_doc?.[0] ? 'aadhar_doc' : files.resume_doc?.[0] ? 'resume_doc' : null;
-  if (!fileKey) return res.status(400).json({ error: 'No file received' });
-  const client = await pool.connect();
-  try {
-    requireRealType(files[fileKey][0].buffer, REG_DOC_MIMES, 'Resume');
-    const path = await uploadBufferToSupabase(
-      files[fileKey][0].buffer,
-      docPath('teacher', user_id, 'resume', extFromName(files[fileKey][0].originalname)),
-      files[fileKey][0].mimetype
-    );
-    await client.query(
-      `INSERT INTO teacher_profiles (agency_id, user_id, resume_doc)
-       VALUES ($1,$2,$3) ON CONFLICT (user_id) DO UPDATE SET resume_doc=$3, updated_at=NOW()`,
-      [agency_id, user_id, path]
-    );
-    const url = await getSignedUrl(path);
-    res.json({ message: 'Resume uploaded successfully', url });
-  } catch(err) {
-    console.error(err);
-    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Upload failed' });
-  } finally { client.release(); }
-});
+// POST /api/teacher/upload-aadhar  and  /api/teacher/upload-resume
+router.post('/upload-aadhar', uploadRegDocs, docRoute('aadhar_doc', 'ID card', ['aadhar_doc']));
+router.post('/upload-resume', uploadRegDocs, docRoute('resume_doc', 'Resume', ['resume_doc', 'aadhar_doc']));
 
 module.exports = router;

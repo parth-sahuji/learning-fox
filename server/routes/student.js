@@ -3,6 +3,7 @@ const { pool } = require('../db');
 const { authenticate, requireRole, requireApproved } = require('../middleware/auth');
 const { validate } = require('../validation/validate');
 const schemas = require('../validation/schemas');
+const { submitProfileUpdate, pendingFor, photoUrl, FREE } = require('../utils/changeRequests');
 
 const router = express.Router();
 router.use(authenticate, requireRole('student'));
@@ -40,42 +41,19 @@ router.get('/profile', async (req, res) => {
   const { id: user_id } = req.user;
   const client = await pool.connect();
   try {
-    const user = await client.query('SELECT id, email, full_name, phone, status FROM users WHERE id=$1', [user_id]);
+    const user = await client.query('SELECT id, email, full_name, phone, status, photo_path FROM users WHERE id=$1', [user_id]);
     const profile = await client.query('SELECT * FROM student_profiles WHERE user_id=$1', [user_id]);
-    res.json({ user: user.rows[0], profile: profile.rows[0] || {} });
+    const { photo_path, ...u } = user.rows[0];
+    res.json({ user: { ...u, photo_url: await photoUrl(photo_path) }, profile: profile.rows[0] || {}, pending: await pendingFor(client, user_id), free_fields: FREE.student });
   } finally { client.release(); }
 });
 
 // PUT /api/student/profile
 router.put('/profile', validate(schemas.studentProfileUpdate), async (req, res) => {
-  const { id: user_id, agency_id } = req.user;
-  const { full_name, phone, class: studentClass, subjects, locality, address, school_board, days_per_week, country, state, city, mode } = req.body;
   const client = await pool.connect();
   try {
-    if (full_name || phone) {
-      await client.query(
-        `UPDATE users SET full_name=COALESCE($1,full_name), phone=COALESCE($2,phone), updated_at=NOW() WHERE id=$3`,
-        [full_name, phone, user_id]
-      );
-    }
-    await client.query(
-      `INSERT INTO student_profiles (agency_id, user_id, class, subjects, locality, address, school_board, days_per_week, country, state, city, mode)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12::varchar,'either'))
-       ON CONFLICT (user_id) DO UPDATE SET
-         class=COALESCE($3,student_profiles.class),
-         subjects=COALESCE($4,student_profiles.subjects),
-         locality=COALESCE($5,student_profiles.locality),
-         address=COALESCE($6,student_profiles.address),
-         school_board=COALESCE($7,student_profiles.school_board),
-         days_per_week=COALESCE($8,student_profiles.days_per_week),
-         country=COALESCE($9,student_profiles.country),
-         state=COALESCE($10,student_profiles.state),
-         city=COALESCE($11,student_profiles.city),
-         mode=COALESCE($12::varchar,student_profiles.mode),
-         updated_at=NOW()`,
-      [agency_id, user_id, studentClass, subjects, locality, address, school_board, days_per_week ?? null, country, state, city, mode ?? null]
-    );
-    res.json({ message: 'Profile updated.' });
+    const { pending } = await submitProfileUpdate(client, req.user, req.body);
+    res.json({ message: 'Profile updated.', pending });
   } finally { client.release(); }
 });
 

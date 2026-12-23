@@ -90,6 +90,20 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Profile edits by approved users that need admin approval (see utils/changeRequests.js). One open request per user.
+CREATE TABLE IF NOT EXISTS profile_change_requests (
+  id SERIAL PRIMARY KEY,
+  agency_id VARCHAR(50) NOT NULL DEFAULT 'default',
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  changes JSONB NOT NULL DEFAULT '{}',
+  status VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  review_note TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  reviewed_at TIMESTAMP WITH TIME ZONE,
+  reviewed_by INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pcr_one_pending ON profile_change_requests(user_id) WHERE status='pending';
+
 CREATE INDEX IF NOT EXISTS idx_users_agency_email ON users(agency_id, email);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 CREATE INDEX IF NOT EXISTS idx_assignments_student ON assignments(student_id);
@@ -117,4 +131,7 @@ DO $$ BEGIN
   BEGIN ALTER TABLE teacher_profiles ADD COLUMN teaches_online BOOLEAN NOT NULL DEFAULT TRUE, ADD COLUMN teaches_offline BOOLEAN NOT NULL DEFAULT TRUE; EXCEPTION WHEN duplicate_column THEN NULL; END;
   BEGIN ALTER TABLE teacher_profiles ADD CONSTRAINT teacher_mode_chk CHECK (teaches_online OR teaches_offline); EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE teacher_profiles ADD COLUMN timezone VARCHAR(60); EXCEPTION WHEN duplicate_column THEN NULL; END;
+  BEGIN ALTER TABLE users ADD COLUMN photo_path VARCHAR(300); EXCEPTION WHEN duplicate_column THEN NULL; END;
+  BEGIN ALTER TABLE teacher_profiles ADD COLUMN expected_fee DECIMAL(10,2), ADD COLUMN fee_period VARCHAR(5) CHECK (fee_period IN ('hour','month')), ADD COLUMN fee_currency VARCHAR(3); EXCEPTION WHEN duplicate_column THEN NULL; END;
+  BEGIN ALTER TABLE student_profiles ADD COLUMN expected_fee DECIMAL(10,2), ADD COLUMN fee_period VARCHAR(5) CHECK (fee_period IN ('hour','month')), ADD COLUMN fee_currency VARCHAR(3); EXCEPTION WHEN duplicate_column THEN NULL; END;
 END $$;

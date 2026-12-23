@@ -24,4 +24,17 @@ const uploadPortfolio = multer({
   fileFilter: fileFilter(PORTFOLIO_MIMES),
 }).array('files', 10);
 
-module.exports = { uploadRegDocs, uploadPortfolio, REG_DOC_MIMES, PORTFOLIO_MIMES };
+const uploadPhoto = multer({
+  storage: memStorage,
+  limits: { fileSize: 3 * 1024 * 1024, files: 1 }, // 3MB
+  fileFilter: fileFilter(PORTFOLIO_MIMES),
+}).single('photo');
+
+// Admin uploading any one file (photo or document) for a user.
+const uploadOneFile = multer({
+  storage: memStorage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: fileFilter(REG_DOC_MIMES),
+}).single('file');
+
+module.exports = { uploadPhoto, uploadOneFile, uploadRegDocs, uploadPortfolio, REG_DOC_MIMES, PORTFOLIO_MIMES };

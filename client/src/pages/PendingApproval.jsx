@@ -1,9 +1,18 @@
+import { useState, useEffect } from 'react';
+import api from '../api';
+import DocUpload from '../components/DocUpload';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { SUPPORT_EMAIL } from '../components/StickyHeader';
 
 export default function PendingApproval() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
+  const [docs, setDocs] = useState(null);
+  useEffect(() => {
+    if (user?.role === 'teacher') api.get('/teacher/profile').then(r => setDocs(r.data.profile || {})).catch(() => setDocs({}));
+  }, [user?.role]);
+  // A rejected teacher who uploads a new document goes back to 'pending'; reload the user so this page reflects it.
+  const onUploaded = (d) => { if (d.status === 'pending') refreshUser(); };
   const navigate = useNavigate();
   const isRejected = user?.status === 'rejected';
   const docUploadErrors = useLocation().state?.docUploadErrors || [];
@@ -25,6 +34,17 @@ export default function PendingApproval() {
         {docUploadErrors.length > 0 && (
           <div className="p-3 rounded-xl bg-red-950/50 border border-red-700 mb-4 text-left text-xs text-red-400">
             ⚠️ Some documents didn't upload ({docUploadErrors.join('; ')}). Please email them to support instead.
+          </div>
+        )}
+
+        {user?.role === 'teacher' && docs && (
+          <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] mb-6 text-left space-y-3">
+            <p className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wide">Your documents</p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {isRejected ? 'Upload corrected documents and your account goes back for review.' : 'Missing or wrong file? Upload it again here.'}
+            </p>
+            <DocUpload label="🪪 Aadhar Card" field="aadhar_doc" endpoint="/teacher/upload-aadhar" current={docs.aadhar_doc} onUploaded={onUploaded} />
+            <DocUpload label="📋 Resume / CV" field="resume_doc" endpoint="/teacher/upload-resume" current={docs.resume_doc} onUploaded={onUploaded} />
           </div>
         )}
 

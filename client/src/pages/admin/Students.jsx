@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../../api';
 import LocationSelect from '../../components/LocationSelect';
+import StudentProfile from '../student/Profile';
 
 export default function AdminStudents() {
   const [students, setStudents] = useState([]);
@@ -8,17 +9,26 @@ export default function AdminStudents() {
   const [search, setSearch] = useState('');
   const [loc, setLoc] = useState({ country: '', state: '', city: '' });
   const [selected, setSelected] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     api.get('/admin/users?role=student').then(r => setStudents(r.data.users)).finally(() => setLoading(false));
   }, []);
 
   const loadProfile = async (s) => {
+    setEditing(false);
     setSelected({ ...s, loading: true });
     try {
       const r = await api.get(`/admin/user-profile/${s.id}`);
       setSelected({ ...s, profile: r.data.profile, loading: false });
     } catch { setSelected({ ...s, loading: false }); }
+  };
+
+  // After an admin edit: refresh the list row and the detail panel.
+  const afterSave = async () => {
+    const r = await api.get('/admin/users?role=student');
+    setStudents(r.data.users);
+    await loadProfile(r.data.users.find(x => x.id === selected.id) || selected);
   };
 
   const removeUser = async () => {
@@ -99,15 +109,19 @@ export default function AdminStudents() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button onClick={() => setEditing(e => !e)} className="text-xs text-brand-300 hover:text-brand-200 px-2 py-1 rounded-lg border border-brand-700/40">{editing ? 'Cancel' : '✏️ Edit'}</button>
                   <button onClick={removeUser} className="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded-lg border border-red-700/40">Delete</button>
                   <button onClick={() => setSelected(null)} className="text-[var(--text-secondary)] hover:text-white p-1">✕</button>
                 </div>
               </div>
 
-              {selected.loading ? (
+              {editing ? <StudentProfile key={selected.id} adminUserId={selected.id} onSaved={afterSave} /> : selected.loading ? (
                 <div className="space-y-2">{[...Array(3)].map((_,i) => <div key={i} className="shimmer h-10 rounded-xl"/>)}</div>
               ) : selected.profile ? (
                 <div className="space-y-3">
+                  {selected.profile.expected_fee && (
+                    <p className="text-sm text-[var(--text-secondary)]">💰 Expects <b className="text-[var(--text-primary)]">{selected.profile.fee_currency} {Number(selected.profile.expected_fee).toLocaleString()}</b> per {selected.profile.fee_period}. Only admin can see this.</p>
+                  )}
                   <div className="grid grid-cols-2 gap-3">
                     {selected.profile.class && (
                       <div className="p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)' }}>

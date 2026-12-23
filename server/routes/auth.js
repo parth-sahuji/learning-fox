@@ -41,6 +41,7 @@ router.post('/register', (req, res, next) => {
     days_per_week, address: addressRaw, school_board, locality,
     country, state, city,
     mode, teaches_online, teaches_offline, timezone,
+    expected_fee, fee_period, fee_currency,
   } = req.body;
 
   const address = addressRaw || locality || '';
@@ -108,24 +109,25 @@ router.post('/register', (req, res, next) => {
         : '';
       await client.query(
         `INSERT INTO teacher_profiles
-           (agency_id, user_id, aadhar_doc, resume_doc, teach_class_from, teach_class_to, subjects, languages, education, skills, bio, country, state, city, teaches_online, teaches_offline, timezone)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+           (agency_id, user_id, aadhar_doc, resume_doc, teach_class_from, teach_class_to, subjects, languages, education, skills, bio, country, state, city, teaches_online, teaches_offline, timezone, expected_fee, fee_period, fee_currency)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
          ON CONFLICT (user_id) DO NOTHING`,
         [agency_id, user.id, aadharUrl, resumeUrl,
          class_from, class_to, subjects_taught, languages || '',
          education || '', skills || '', bio || '', country, state || '', city,
-         teaches_online ?? true, teaches_offline ?? true, timezone || null]
+         teaches_online ?? true, teaches_offline ?? true, timezone || null,
+         expected_fee ?? null, fee_period || null, fee_currency || null]
       );
     } else {
       await client.query(
         `INSERT INTO student_profiles
-           (agency_id, user_id, class, subjects, days_per_week, address, school_board, locality, country, state, city, mode)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+           (agency_id, user_id, class, subjects, days_per_week, address, school_board, locality, country, state, city, mode, expected_fee, fee_period, fee_currency)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
          ON CONFLICT (user_id) DO NOTHING`,
         [agency_id, user.id,
          studentClass, subjects,
          days_per_week || 3,
-         address, school_board || '', locality || '', country, state || '', city, mode || 'either']
+         address, school_board || '', locality || '', country, state || '', city, mode || 'either', expected_fee ?? null, fee_period || null, fee_currency || null]
       );
     }
 

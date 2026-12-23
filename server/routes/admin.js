@@ -2,9 +2,13 @@ const { approvalEmail } = require('../email');
 const express = require('express');
 const { pool } = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { getSignedUrl } = require('../supabaseStorage');
+const { getSignedUrl, uploadBufferToSupabase, docPath, extFromName } = require('../supabaseStorage');
+const { uploadOneFile, REG_DOC_MIMES, PORTFOLIO_MIMES } = require('../multerConfig');
+const { requireRealType } = require('../utils/fileSignature');
+const { FILE_FIELDS, setFileDirect, listForAdmin, approveRequest, rejectRequest, photoUrl } = require('../utils/changeRequests');
 const { validate } = require('../validation/validate');
 const schemas = require('../validation/schemas');
+const { saveTeacherProfile, saveStudentProfile } = require('../utils/profiles');
 
 const router = express.Router();
 
@@ -16,6 +20,7 @@ router.get('/dashboard', async (req, res) => {
   const { agency_id } = req.user;
   const client = await pool.connect();
   try {
+    const updates = await client.query("SELECT COUNT(*) FROM profile_change_requests WHERE agency_id=$1 AND status='pending'", [agency_id]);
     const [students, teachers, pending, assignments, fees] = await Promise.all([
       client.query("SELECT COUNT(*) FROM users WHERE agency_id=$1 AND role='student' AND status='approved'", [agency_id]),
       client.query("SELECT COUNT(*) FROM users WHERE agency_id=$1 AND role='teacher' AND status='approved'", [agency_id]),
@@ -28,6 +33,7 @@ router.get('/dashboard', async (req, res) => {
       students: parseInt(students.rows[0].count),
       teachers: parseInt(teachers.rows[0].count),
       pending_approvals: parseInt(pending.rows[0].count),
+      pending_updates: parseInt(updates.rows[0].count),
       active_assignments: parseInt(assignments.rows[0].count),
       total_monthly_revenue: parseFloat(fees.rows[0].total),
     });
@@ -58,7 +64,7 @@ router.get('/user-profile/:id', validate(schemas.idParam, 'params'), async (req,
   const client = await pool.connect();
   try {
     const user = await client.query(
-      'SELECT id, email, role, full_name, phone, status, created_at FROM users WHERE id=$1 AND agency_id=$2',
+      'SELECT id, email, role, full_name, phone, status, created_at, photo_path FROM users WHERE id=$1 AND agency_id=$2',
       [req.params.id, agency_id]
     );
     if (!user.rows[0]) return res.status(404).json({ error: 'User not found' });
@@ -75,11 +81,94 @@ router.get('/user-profile/:id', validate(schemas.idParam, 'params'), async (req,
       profile = r.rows[0] || {};
     }
 
-    res.json({ user: user.rows[0], profile });
+    const { photo_path, ...u } = user.rows[0];
+    res.json({ user: { ...u, photo_url: await photoUrl(photo_path) }, profile });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to load profile' });
   } finally { client.release(); }
+});
+
+// PUT /api/admin/users/:id/profile - admin edits a teacher's or student's details.
+// Same fields and same save code as their own profile page, plus email.
+router.put('/users/:id/profile', validate(schemas.idParam, 'params'), async (req, res) => {
+  const { agency_id } = req.user;
+  const client = await pool.connect();
+  try {
+    const u = await client.query(`SELECT role FROM users WHERE id=$1 AND agency_id=$2 AND role IN ('teacher','student')`, [req.params.id, agency_id]);
+    if (!u.rows[0]) return res.status(404).json({ error: 'User not found' });
+    const isTeacher = u.rows[0].role === 'teacher';
+    const body = (isTeacher ? schemas.teacherProfileUpdate : schemas.studentProfileUpdate).safeParse(req.body);
+    const em = req.body.email === undefined ? { success: true, data: undefined } : schemas.email.safeParse(req.body.email);
+    if (!body.success || !em.success) {
+      const issues = [...(body.error?.issues || []), ...(em.error?.issues || [])];
+      return res.status(400).json({ error: issues[0].message });
+    }
+    await (isTeacher ? saveTeacherProfile : saveStudentProfile)(client, agency_id, Number(req.params.id), { ...body.data, email: em.data });
+    res.json({ message: 'Profile updated' });
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'That email is already used by another account' });
+    console.error(err);
+    res.status(500).json({ error: 'Failed to update profile' });
+  } finally { client.release(); }
+});
+
+// POST /api/admin/users/:id/file/:field  (multipart field "file"; field = photo | aadhar_doc | resume_doc)
+// Admin sets a user's photo or document directly, no approval step.
+router.post('/users/:id/file/:field', uploadOneFile, async (req, res) => {
+  const { agency_id } = req.user;
+  const { field } = req.params;
+  const id = Number(req.params.id); // not validate(): it would strip :field
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid user id' });
+  if (!FILE_FIELDS[field]) return res.status(400).json({ error: 'Unknown file type' });
+  if (!req.file) return res.status(400).json({ error: 'No file received' });
+  const client = await pool.connect();
+  try {
+    const u = await client.query(`SELECT role FROM users WHERE id=$1 AND agency_id=$2 AND role IN ('teacher','student')`, [id, agency_id]);
+    if (!u.rows[0]) return res.status(404).json({ error: 'User not found' });
+    if (field !== 'photo' && u.rows[0].role !== 'teacher') return res.status(400).json({ error: 'Only teachers have documents' });
+    requireRealType(req.file.buffer, field === 'photo' ? PORTFOLIO_MIMES : REG_DOC_MIMES, 'File');
+    const path = await uploadBufferToSupabase(req.file.buffer, docPath(u.rows[0].role, id, `${field}-${Date.now()}`, extFromName(req.file.originalname)), req.file.mimetype);
+    await setFileDirect(client, agency_id, id, field, path);
+    res.json({ message: 'File saved', url: await getSignedUrl(path) });
+  } catch (err) {
+    console.error(err);
+    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Upload failed' });
+  } finally { client.release(); }
+});
+
+// GET /api/admin/update-requests - profile changes waiting for approval (old -> new per field)
+router.get('/update-requests', async (req, res) => {
+  const client = await pool.connect();
+  try { res.json({ requests: await listForAdmin(client, req.user.agency_id) }); }
+  finally { client.release(); }
+});
+
+const loadPending = (client, id, agency_id) =>
+  client.query(`SELECT * FROM profile_change_requests WHERE id=$1 AND agency_id=$2 AND status='pending'`, [id, agency_id]).then(r => r.rows[0]);
+
+// PUT /api/admin/update-requests/:id/approve
+router.put('/update-requests/:id/approve', validate(schemas.idParam, 'params'), async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const row = await loadPending(client, req.params.id, req.user.agency_id);
+    if (!row) return res.status(404).json({ error: 'Request not found or already reviewed' });
+    await approveRequest(client, row, req.user.id);
+    res.json({ message: 'Update approved' });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to approve update' }); }
+  finally { client.release(); }
+});
+
+// PUT /api/admin/update-requests/:id/reject  { note? }
+router.put('/update-requests/:id/reject', validate(schemas.idParam, 'params'), async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const row = await loadPending(client, req.params.id, req.user.agency_id);
+    if (!row) return res.status(404).json({ error: 'Request not found or already reviewed' });
+    await rejectRequest(client, row, req.user.id, String(req.body?.note || '').slice(0, 300));
+    res.json({ message: 'Update rejected' });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to reject update' }); }
+  finally { client.release(); }
 });
 
 // PUT /api/admin/users/:id/approve

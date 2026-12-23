@@ -5,6 +5,7 @@ const navItems = {
   admin: [
     { to: '/admin',             label: 'Dashboard',       icon: '🏠', end: true },
     { to: '/admin/vetting',     label: 'Vetting Queue',   icon: '🔍' },
+    { to: '/admin/updates',     label: 'Profile Updates', icon: '📝' },
     { to: '/admin/matcher',     label: 'Assign Teachers', icon: '🔗' },
     { to: '/admin/assignments', label: 'Assignments',     icon: '📋' },
     { to: '/admin/students',    label: 'All Students',    icon: '🎓' },

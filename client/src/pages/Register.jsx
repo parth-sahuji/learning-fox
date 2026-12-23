@@ -4,7 +4,8 @@ import AnimatedBackground from '../components/AnimatedBackground';
 import api from '../api';
 import LocationSelect from '../components/LocationSelect';
 import { StudentMode, TutorMode, localZone } from '../components/ModeFields';
-import { boardOptions } from '../data/countries';
+import { boardOptions, currencyFor } from '../data/countries';
+import ExpectedFee from '../components/ExpectedFee';
 
 const FLOAT_ICONS = ['📚','✏️','🔢','🧪','🌍','🎵','🚀','💡','🏆','⭐','🔬','📐'];
 
@@ -68,11 +69,12 @@ export default function Register() {
     education: '', skills: '', subjects: [], languages: '',
     teach_class_from: '1', teach_class_to: '12', bio: '',
     teaches_online: true, teaches_offline: true, timezone: localZone(),
+    expected_fee: null, fee_period: 'month',
   });
 
   // Step 2 — student
   const [studentProfile, setStudentProfile] = useState({
-    class: '', subjects: [], school_board: '', locality: '', days_per_week: 3, mode: 'either',
+    class: '', subjects: [], school_board: '', locality: '', days_per_week: 3, mode: 'either', expected_fee: null, fee_period: 'month',
   });
 
   const [loc, setLoc] = useState({ country: '', state: '', city: '' }); // both roles
@@ -157,6 +159,8 @@ export default function Register() {
           teaches_online: teacherProfile.teaches_online,
           teaches_offline: teacherProfile.teaches_offline,
           timezone: teacherProfile.timezone,
+          expected_fee: teacherProfile.expected_fee === null || teacherProfile.expected_fee === '' ? null : Number(teacherProfile.expected_fee),
+          fee_period: teacherProfile.fee_period, fee_currency: currencyFor(loc.country),
         } : {
           class: studentProfile.class,
           subjects: studentProfile.subjects.join(', '),
@@ -164,6 +168,8 @@ export default function Register() {
           locality: studentProfile.locality,
           days_per_week: Number(studentProfile.days_per_week),
           mode: studentProfile.mode,
+          expected_fee: studentProfile.expected_fee === null || studentProfile.expected_fee === '' ? null : Number(studentProfile.expected_fee),
+          fee_period: studentProfile.fee_period, fee_currency: currencyFor(loc.country),
         }),
       };
 
@@ -309,6 +315,8 @@ export default function Register() {
             </div>
             <TutorMode online={teacherProfile.teaches_online} offline={teacherProfile.teaches_offline} timezone={teacherProfile.timezone}
               onChange={patch => setTeacherProfile(p => ({ ...p, ...patch }))} />
+            <ExpectedFee label={`Expected fee (optional, ${currencyFor(loc.country)})`} amount={teacherProfile.expected_fee} period={teacherProfile.fee_period} currency={currencyFor(loc.country)}
+              onChange={patch => setTeacherProfile(p => ({ ...p, ...patch }))} />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label">Teach Class From</label>
@@ -381,6 +389,8 @@ export default function Register() {
                 onChange={setSP('locality')} required />
             </div>
             <StudentMode value={studentProfile.mode} onChange={m => setStudentProfile(p => ({ ...p, mode: m }))} />
+            <ExpectedFee label={`Your budget (optional, ${currencyFor(loc.country)})`} amount={studentProfile.expected_fee} period={studentProfile.fee_period} currency={currencyFor(loc.country)}
+              onChange={patch => setStudentProfile(p => ({ ...p, ...patch }))} />
             <div>
               <label className="label">Days per Week</label>
               <select className="input" value={studentProfile.days_per_week} onChange={setSP('days_per_week')}>

@@ -15,6 +15,7 @@ export default function AdminDashboard() {
     { icon: '🎓', label: 'Active Students',    value: stats.students,            color: 'from-blue-600 to-blue-800',    link: '/admin/students' },
     { icon: '📚', label: 'Active Teachers',    value: stats.teachers,            color: 'from-purple-600 to-purple-800',link: '/admin/teachers' },
     { icon: '🔍', label: 'Pending Approvals',  value: stats.pending_approvals,   color: 'from-amber-600 to-orange-700', link: '/admin/vetting', urgent: stats.pending_approvals > 0 },
+    { icon: '📝', label: 'Profile Updates',    value: stats.pending_updates,     color: 'from-sky-600 to-sky-800',      link: '/admin/updates', urgent: stats.pending_updates > 0 },
     { icon: '🔗', label: 'Active Assignments', value: stats.active_assignments,  color: 'from-emerald-600 to-teal-700', link: '/admin/assignments' },
     { icon: '₹',  label: 'Monthly Revenue',    value: `₹${stats.total_monthly_revenue?.toLocaleString('en-IN')}`, color: 'from-brand-600 to-brand-800', link: '/admin/fees' },
   ] : [];
@@ -31,11 +32,11 @@ export default function AdminDashboard() {
 
       {/* Stat cards — all clickable */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           {[...Array(5)].map((_, i) => <div key={i} className="shimmer rounded-2xl h-32" />)}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           {cards.map(c => (
             <div key={c.label}
               onClick={() => navigate(c.link)}
