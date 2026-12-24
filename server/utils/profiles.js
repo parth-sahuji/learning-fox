@@ -46,8 +46,8 @@ async function saveTeacherProfile(client, agency_id, user_id, b) {
 async function saveStudentProfile(client, agency_id, user_id, b) {
   await saveBasics(client, user_id, b);
   await client.query(
-    `INSERT INTO student_profiles (agency_id, user_id, class, subjects, locality, address, school_board, days_per_week, country, state, city, mode, expected_fee, fee_period, fee_currency)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12::varchar,'either'),$13::numeric,$14::varchar,$15::varchar)
+    `INSERT INTO student_profiles (agency_id, user_id, class, subjects, locality, address, school_board, days_per_week, country, state, city, mode)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12::varchar,'either'))
      ON CONFLICT (user_id) DO UPDATE SET
        class=COALESCE($3,student_profiles.class),
        subjects=COALESCE($4,student_profiles.subjects),
@@ -59,12 +59,8 @@ async function saveStudentProfile(client, agency_id, user_id, b) {
        state=COALESCE($10,student_profiles.state),
        city=COALESCE($11,student_profiles.city),
        mode=COALESCE($12::varchar,student_profiles.mode),
-       expected_fee=COALESCE($13::numeric,student_profiles.expected_fee),
-       fee_period=COALESCE($14::varchar,student_profiles.fee_period),
-       fee_currency=COALESCE($15::varchar,student_profiles.fee_currency),
        updated_at=NOW()`,
-    [agency_id, user_id, b.class, b.subjects, b.locality, b.address, b.school_board, b.days_per_week ?? null, b.country, b.state, b.city, b.mode ?? null,
-     b.expected_fee ?? null, b.fee_period ?? null, b.fee_currency ?? null]
+    [agency_id, user_id, b.class, b.subjects, b.locality, b.address, b.school_board, b.days_per_week ?? null, b.country, b.state, b.city, b.mode ?? null]
   );
 }
 

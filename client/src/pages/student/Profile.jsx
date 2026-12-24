@@ -2,10 +2,9 @@ import { useState, useEffect } from 'react';
 import api from '../../api';
 import PhotoUpload from '../../components/PhotoUpload';
 import PendingBanner from '../../components/PendingBanner';
-import ExpectedFee from '../../components/ExpectedFee';
 import LocationSelect from '../../components/LocationSelect';
 import { StudentMode } from '../../components/ModeFields';
-import { boardOptions, currencyFor } from '../../data/countries';
+import { boardOptions } from '../../data/countries';
 
 const CLASSES = ['1','2','3','4','5','6','7','8','9','10','11','12','College/UG'];
 const BOARDS = ['CBSE','ICSE','IGCSE','IB','Maharashtra State Board','UP Board','Bihar Board','MP Board','Other State Board'];
@@ -13,7 +12,7 @@ const SUBJECTS_LIST = ['All Subjects', 'Mathematics','Physics','Chemistry','Biol
 
 export default function StudentProfile({ adminUserId, onSaved }) {
   const [user, setUser] = useState({});
-  const [form, setForm] = useState({ full_name:'', email:'', phone:'', class:'', subjects:[], locality:'', school_board:'', days_per_week:3, address:'', country:'', state:'', city:'', mode:'either', expected_fee:'', fee_period:'month' });
+  const [form, setForm] = useState({ full_name:'', email:'', phone:'', class:'', subjects:[], locality:'', school_board:'', days_per_week:3, address:'', country:'', state:'', city:'', mode:'either' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
@@ -29,7 +28,7 @@ export default function StudentProfile({ adminUserId, onSaved }) {
       const subs = p.subjects ? p.subjects.split(',').map(s=>s.trim()).filter(Boolean) : [];
       setForm({ full_name:r.data.user.full_name||'', email:r.data.user.email||'', phone:r.data.user.phone||'',
         class:p.class||'', subjects:subs, locality:p.locality||'',
-        school_board:p.school_board||'', days_per_week:p.days_per_week||3, address:p.address||'', country:p.country||'', state:p.state||'', city:p.city||'', mode:p.mode||'either', expected_fee:p.expected_fee ?? '', fee_period:p.fee_period||'month' });
+        school_board:p.school_board||'', days_per_week:p.days_per_week||3, address:p.address||'', country:p.country||'', state:p.state||'', city:p.city||'', mode:p.mode||'either' });
     }).finally(()=>setLoading(false));
   },[tick]);
 
@@ -43,8 +42,7 @@ export default function StudentProfile({ adminUserId, onSaved }) {
       const payload = { full_name:form.full_name, phone:form.phone,
         class:form.class, subjects:form.subjects.join(', '), locality:form.locality,
         school_board:form.school_board, days_per_week:form.days_per_week, address:form.address,
-        country:form.country, state:form.state, city:form.city, mode:form.mode,
-        expected_fee: form.expected_fee === '' || form.expected_fee == null ? null : Number(form.expected_fee), fee_period: form.fee_period, fee_currency: currencyFor(form.country) };
+        country:form.country, state:form.state, city:form.city, mode:form.mode };
       const res = await (adminUserId ? api.put(`/admin/users/${adminUserId}/profile`, { ...payload, email:form.email }) : api.put('/student/profile', payload));
       showToast(res.data.pending?.length ? 'Saved. Changes marked with a lock are waiting for admin approval.' : 'Profile saved!');
       if (!adminUserId) api.get('/student/profile').then(g => { setPending(g.data.pending || null); setUser(g.data.user); });
@@ -107,7 +105,6 @@ export default function StudentProfile({ adminUserId, onSaved }) {
             </div>
           </div>
           <StudentMode value={form.mode} onChange={m=>set('mode',m)} />
-          <ExpectedFee label={`Your budget${L('expected_fee')}`} amount={form.expected_fee} period={form.fee_period} currency={currencyFor(form.country)} onChange={patch=>setForm(f=>({...f,...patch}))} />
           <div>
             <label className="label">Days Per Week</label>
             <div className="flex gap-2">

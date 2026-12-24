@@ -119,9 +119,6 @@ export default function AdminStudents() {
                 <div className="space-y-2">{[...Array(3)].map((_,i) => <div key={i} className="shimmer h-10 rounded-xl"/>)}</div>
               ) : selected.profile ? (
                 <div className="space-y-3">
-                  {selected.profile.expected_fee && (
-                    <p className="text-sm text-[var(--text-secondary)]">💰 Expects <b className="text-[var(--text-primary)]">{selected.profile.fee_currency} {Number(selected.profile.expected_fee).toLocaleString()}</b> per {selected.profile.fee_period}. Only admin can see this.</p>
-                  )}
                   <div className="grid grid-cols-2 gap-3">
                     {selected.profile.class && (
                       <div className="p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)' }}>

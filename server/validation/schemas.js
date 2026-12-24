@@ -134,7 +134,7 @@ const studentProfileUpdate = z.object({
   school_board: shortText(100, 'School board'),
   days_per_week: daysPerWeek,
   ...loc,
-  mode, ...feeFields,
+  mode,
 });
 
 // ── Admin ─────────────────────────────────────────────────────────────────

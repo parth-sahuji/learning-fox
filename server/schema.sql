@@ -133,5 +133,4 @@ DO $$ BEGIN
   BEGIN ALTER TABLE teacher_profiles ADD COLUMN timezone VARCHAR(60); EXCEPTION WHEN duplicate_column THEN NULL; END;
   BEGIN ALTER TABLE users ADD COLUMN photo_path VARCHAR(300); EXCEPTION WHEN duplicate_column THEN NULL; END;
   BEGIN ALTER TABLE teacher_profiles ADD COLUMN expected_fee DECIMAL(10,2), ADD COLUMN fee_period VARCHAR(5) CHECK (fee_period IN ('hour','month')), ADD COLUMN fee_currency VARCHAR(3); EXCEPTION WHEN duplicate_column THEN NULL; END;
-  BEGIN ALTER TABLE student_profiles ADD COLUMN expected_fee DECIMAL(10,2), ADD COLUMN fee_period VARCHAR(5) CHECK (fee_period IN ('hour','month')), ADD COLUMN fee_currency VARCHAR(3); EXCEPTION WHEN duplicate_column THEN NULL; END;
 END $$;
